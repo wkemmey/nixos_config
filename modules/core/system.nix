@@ -1,6 +1,6 @@
 { host, pkgs, ... }:
 let
-  inherit (import ../../hosts/${host}/variables.nix) consoleKeyMap timeZone;
+  inherit (import ../../hosts/${host}/variables.nix) consoleKeyMap timeZone stateVersion;
 in
 {
   nix = {
@@ -44,5 +44,5 @@ in
   };
 
   console.keyMap = "${consoleKeyMap}";
-  system.stateVersion = "25.11"; # do not change!
+  system.stateVersion = stateVersion; # set per host in variables.nix; do not change!
 }

@@ -1,7 +1,7 @@
 { pkgs, inputs, username, host, profile, ... }:
 let
   variables = import ../../hosts/${host}/variables.nix;
-  inherit (variables) userFullName;
+  inherit (variables) userFullName stateVersion;
 in
 {
   imports = [ inputs.home-manager.nixosModules.home-manager ];
@@ -26,7 +26,7 @@ in
       home = {
         username = "${username}";
         homeDirectory = "/home/${username}";
-        stateVersion = "25.11";
+        inherit stateVersion;
       };
     };
   };

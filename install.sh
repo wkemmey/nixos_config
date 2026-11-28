@@ -229,6 +229,8 @@ mkdir -p "hosts/$hostname"
 mv /tmp/hardware.nix "hosts/$hostname/hardware.nix"
 
 # Create variables.nix
+# stateVersion = the release this machine is first installed with; never change it later
+state_version=$(nixos-version --release)
 cat > "hosts/$hostname/variables.nix" << EOF
 {
   # Git Configuration
@@ -238,6 +240,7 @@ cat > "hosts/$hostname/variables.nix" << EOF
   # System Configuration
   timeZone = "$timezone";
   nixosConfigDir = "$nixos_config_dir";
+  stateVersion = "$state_version"; # NEVER change after install
 
   # Monitor Settings (update after installation for your displays)
   extraMonitorSettings = ''

@@ -24,6 +24,11 @@
   timeZone = "America/New_York";
   consoleKeyMap = "us";
 
+  # release this machine was first installed with; NEVER change it after install
+  # (it is not the nixos version in use). used for system.stateVersion and
+  # home.stateVersion. set to the current release when adding a new host.
+  stateVersion = "25.11";
+
   # default applications
   defaultShell = "fish";
 
