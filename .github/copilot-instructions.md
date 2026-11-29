@@ -64,7 +64,7 @@ This is a flake-based NixOS configuration system with modular architecture, home
 
 ### Custom Scripts
 - Defined in `modules/home/scripts/` as Nix expressions returning derivations
-- Use `pkgs.writeShellScriptBin` pattern (see `emopicker.nix`, `hm-find.nix`)
+- Use `pkgs.writeShellScriptBin` pattern (see `emopicker.nix`, `dictate.nix`)
 - All scripts assembled in `modules/home/scripts/default.nix` and added to `home.packages`
 
 ## Important Files
