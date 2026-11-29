@@ -64,7 +64,7 @@ This is a flake-based NixOS configuration system with modular architecture, home
 
 ### Custom Scripts
 - Defined in `modules/home/scripts/` as Nix expressions returning derivations
-- Use `pkgs.writeShellScriptBin` pattern (see `dcli.nix`, `screenshootin.nix`)
+- Use `pkgs.writeShellScriptBin` pattern (see `emopicker.nix`, `hm-find.nix`)
 - All scripts assembled in `modules/home/scripts/default.nix` and added to `home.packages`
 
 ## Important Files
@@ -76,7 +76,7 @@ This is a flake-based NixOS configuration system with modular architecture, home
 
 ## Testing & Validation
 - **No formal test suite** - validation is through `nixos-rebuild` build success
-- **Build without activation:** `dcli build <hostname>` or `nixos-rebuild build --flake .#<hostname>`
+- **Build without activation:** `nixos-rebuild build --flake .#<hostname>`
 - **Check syntax:** Nix will error on parse failures during build
 - **Rollback:** NixOS generations in bootloader; `sudo nixos-rebuild switch --rollback`
 

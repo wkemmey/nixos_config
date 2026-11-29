@@ -1,8 +1,5 @@
 {
   pkgs,
-  username,
-  host,
-  profile,
   ...
 }:
 {
@@ -13,11 +10,5 @@
     (import ./cheatsheet.nix { inherit pkgs; })
     (import ./nvidia-offload.nix { inherit pkgs; })
     (import ./hm-find.nix { inherit pkgs; })
-    (import ./dcli.nix {
-      inherit pkgs host profile;
-      backupFiles = [
-        ".config/mimeapps.list.backup"
-      ];
-    })
   ];
 }
