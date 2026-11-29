@@ -1,608 +1,197 @@
 # Whit's NixOS Config
 
-A modular, flake-based NixOS configuration system with home-manager integration and hardware-profile-based deployments.
+A flake-based NixOS configuration for a keyboard-driven Wayland desktop, with per-machine settings and GPU profiles.
 
-## Quick Start
+- **Desktop:** [niri](https://github.com/YaLTeR/niri) (scrolling tiling compositor) with the [noctalia](https://github.com/noctalia-dev/noctalia-shell) shell, launcher, and login screen
+- **Terminal:** foot + fish, starship prompt, zoxide, fzf, eza, bat, yazi, helix, lazygit
+- **Theming:** colors are generated from your wallpaper with [matugen](https://github.com/InioX/matugen) and applied to the shell, terminal, GTK apps, VS Code, helix, Firefox (Pywalfox), and more
+- **Extras:** development environments (devenv templates), NordVPN over WireGuard, Steam and gaming tools, virtual machines, printing/scanning, dictation, and an Obsidian vault backup
+- **Hardware profiles:** AMD, Intel, Nvidia, Nvidia + Intel laptop (PRIME), and VM guest
 
-### Installation
+Application settings are kept as ordinary files in [`dotfiles/`](dotfiles/) and symlinked into your home directory, so you can edit a config file and see the change right away without a rebuild. Nix installs the software; the dotfiles configure it.
 
-Run the interactive installer on a fresh NixOS system:
+Tool descriptions are in [readme_shell.md](readme_shell.md). AI coding agents should read [AGENTS.md](AGENTS.md).
 
-```bash
-./install.sh
-```
+## Layout
 
-The installer will:
-- Detect your hardware and suggest an appropriate GPU profile
-- Prompt for hostname, username, timezone, and keyboard layout
-- Generate hardware configuration
-- Create host-specific configuration files
-- Build and activate your system
+| path | what is in it |
+| --- | --- |
+| `flake.nix` | inputs and the list of machines |
+| `hosts/<hostname>/` | one machine: `variables.nix` (your settings), `hardware.nix`, `default.nix`, `host-packages.nix` |
+| `profiles/` | GPU/hardware profiles (`amd`, `intel`, `nvidia`, `nvidia-laptop`, `vm`) |
+| `modules/core/` | system configuration (boot, network, services, packages, ...) |
+| `modules/drivers/` | GPU and VM guest drivers |
+| `modules/home/` | home-manager configuration and custom scripts |
+| `dotfiles/` | application config, linked into `~` by [dotbot](https://github.com/anishathalye/dotbot) |
+| `templates/` | development environment templates (Python, Ruby, Rails, Rust) |
 
-### Building & Deploying
+## Installation
 
-After installation, use these Fish abbreviations to manage your system:
+`install.sh` is being reworked and should not be used for now. Install manually:
 
-```bash
-nxr      # Rebuild and switch to new configuration
-nxu      # Update flake inputs
-nxg      # Full garbage collection (clean old generations)
-nxcd     # Navigate to nixos_config directory
-```
+1. Install NixOS (flakes enabled) and log in as your user. Enable flakes temporarily if needed: `export NIX_CONFIG="experimental-features = nix-command flakes"`.
+2. Clone the repo to `~/nixos_config`. The directory name matters: it is set by `nixosConfigDir` in `variables.nix`, and the `nxcd` shortcut assumes `~/nixos_config`.
 
-Or use the standard NixOS commands:
+   ```bash
+   nix-shell -p git
+   git clone https://github.com/wkemmey/nixos_config ~/nixos_config
+   cd ~/nixos_config
+   ```
 
-```bash
-sudo nixos-rebuild switch --flake .#<hostname>
-```
+3. Create your host by copying an existing one and regenerating the hardware file:
 
-## Post-Installation Setup
+   ```bash
+   cp -r hosts/whit2020 hosts/<hostname>
+   sudo nixos-generate-config --show-hardware-config > hosts/<hostname>/hardware.nix
+   ```
 
-After installing a new system, you'll need to complete these steps:
+4. Edit `hosts/<hostname>/variables.nix` (see [Settings](#settings)). Also review `hosts/<hostname>/default.nix`, which has kernel parameters specific to the original machine.
+5. Add the host to `flake.nix`, choosing a profile that matches your GPU (`amd`, `intel`, `nvidia`, `nvidia-laptop`, `vm`):
 
-### 1. GitHub Authentication
+   ```nix
+   <hostname> = mkHost {
+     hostname = "<hostname>";
+     profile = "amd";
+     username = "<your username>";
+   };
+   ```
 
-Your Git configuration uses GitHub CLI for authentication. Set it up once:
+6. Replace the author's personal values (listed in [Things to change when you fork this](#things-to-change-when-you-fork-this)).
+7. Make the new files visible to the flake, then build and switch:
 
-```bash
-gh auth login
-```
+   ```bash
+   git add .
+   sudo nixos-rebuild switch --flake .#<hostname>
+   ```
 
-Follow the prompts to authenticate with GitHub. Choose:
-- **Account:** GitHub.com
-- **Protocol:** HTTPS
-- **Authentication method:** Login with a web browser (recommended)
+8. Reboot. If the display or login looks wrong, pick the previous generation from the boot menu.
 
-This stores your credentials securely and Git will use them automatically for all GitHub operations (push, pull, clone).
+## First-boot setup
 
-To verify authentication:
+- **GitHub:** run `gh auth login` (HTTPS, browser login). Git uses it as its credential helper.
+- **Git identity:** edit `dotfiles/.config/git/config` (name and email).
+- **Monitors:** edit the `output` blocks at the top of `dotfiles/.config/niri/config.kdl`; find names with `niri msg outputs`.
+- **Wallpapers:** set `wallpaperDirectory` in `variables.nix` to a folder containing subfolders named by resolution (for example `3840x2160/`), and set `monitorResolution` to match. Without it, wallpapers are read from `~/nixos_config/wallpapers/`.
+- **Firefox theming (Pywalfox):** install the [Pywalfox extension](https://addons.mozilla.org/firefox/addon/pywalfox/), then click its toolbar icon and choose "Fetch Pywal colors". Firefox re-themes automatically whenever the wallpaper changes.
+- **Dropbox, 1Password, Slack:** sign in from the app. Dropbox runs as a user service; the 1Password system integration is enabled.
 
-```bash
-gh auth status
-git config --list | grep credential
-```
+## Daily use
 
-### 2. Configure Display Outputs (Niri)
+Fish abbreviations (they expand when you press space or enter):
 
-Edit your host-specific output configuration at `modules/home/niri/hosts/<hostname>/outputs.nix`:
+| abbreviation | command |
+| --- | --- |
+| `nxr` | rebuild and switch (run from the repo directory) |
+| `nxu` | update flake inputs (then run `nxr` to apply) |
+| `nxg` | delete all old generations and garbage collect |
+| `nxcd` | `cd ~/nixos_config` |
 
-```nix
-{ host, ... }:
-''
-  output "eDP-1" {
-    mode "1920x1080@60.000"
-    scale 1.0
-    position x=0 y=0
-  }
+Be careful with `nxg`: it removes every older generation, so you cannot roll back afterwards. Run it only after you have rebooted into the current generation and confirmed it works.
 
-  output "HDMI-A-1" {
-    mode "2560x1440@144.000"
-    scale 1.0
-    position x=1920 y=0
-  }
-''
-```
+Press `Mod+Shift+/` for the keybinding cheat sheet. `Mod` is the Super key, and Caps Lock is also mapped to Super. Keybindings are in `dotfiles/.config/niri/config.kdl`. A few to start with: `Mod+Space` launcher, `Mod+T` terminal, `Mod+H/J/K/L` move focus, `Mod+O` overview, `Mod+Z` lock, `Mod+V` voice dictation (press to start, press again to type the text).
 
-Find your output names with:
+Other git abbreviations (`gc`, `gp`, `gpl`, `gs`, ...) are in `dotfiles/.config/fish/config.fish`.
 
-```bash
-niri msg outputs
-```
+Rollback: choose an older generation in the boot menu, or run `sudo nixos-rebuild switch --rollback`.
 
-### 3. Update Git Configuration
+## Settings
 
-Edit `hosts/<hostname>/variables.nix` to set your actual Git email:
+Per-machine settings are in `hosts/<hostname>/variables.nix`; run `nxr` after changing them.
 
-```nix
-gitEmail = "your.email@example.com";
-```
+| setting | meaning |
+| --- | --- |
+| `nixosConfigDir` | directory name of this repo under your home folder |
+| `userFullName` | full name shown on the account |
+| `timeZone`, `consoleKeyMap`, `stateVersion` | system basics; never change `stateVersion` after installing |
+| `monitorResolution`, `wallpaperDirectory` | wallpaper selection |
+| `intelID`, `nvidiaID` | PCI bus IDs, only for the `nvidia-laptop` profile (`lspci \| grep VGA`) |
+| `obsidianVaultDir` | path to an Obsidian vault to back up to GitHub every 30 minutes; `""` disables it |
+| `enableVPN`, `vpnConfigDirectory` | NordVPN over WireGuard; see [VPN](#vpn) |
+| `enablePrint` | printing and scanning |
+| `enableGamingSupport` | Steam, Heroic, Lutris, gamescope, controller support |
+| `enableSyncthing`, `enableNFS` | file sync, NFS server |
+| `enableVirtualisation` | Docker, libvirt, virt-manager |
+| `enablePrintMaintenance` | weekly print-head test page (the printer is hardcoded; see below) |
 
-### 4. Firefox Theming (Pywalfox)
+Other changes:
 
-Your Firefox browser can automatically match your wallpaper colors using Pywalfox. The native backend (`pywalfox-native`) is already installed, but you need to complete the setup:
+- **Packages:** system-wide in `modules/core/packages.nix`, one machine in `hosts/<hostname>/host-packages.nix`, user-only in `modules/home/`.
+- **Application config:** edit the file under `dotfiles/.config/`. To manage a new file, add it under `dotfiles/` and add a line to `dotfiles/install.conf.yaml`, then run `sudo systemctl restart dotbot-link`.
+- **Colors:** pick a theme or wallpaper in noctalia; the matugen templates are in `dotfiles/.config/matugen/templates/`. Generated outputs (for example `schemes/current.json`, GTK `colors.css`) change with the wallpaper, so expect modified files in `git status`.
+- **Web apps:** add an icon to `modules/home/webapp-icons/` and an entry in `modules/home/webapp.nix`.
 
-**Install the Firefox extension:**
-1. Open Firefox
-2. Go to https://addons.mozilla.org/firefox/addon/pywalfox/
-3. Click "Add to Firefox" and approve the installation
+## Things to change when you fork this
 
-**Initialize Pywalfox (one-time):**
-```bash
-pywalfox install
-```
+These contain the author's personal values:
 
-**Apply the theme:**
-1. Click the Pywalfox icon in your Firefox toolbar
-2. Click "Fetch Pywal colors"
-3. Firefox will instantly update to match your wallpaper!
+- `modules/core/login.nix`: `passwordless-sync-users` (username) and keyboard layout
+- `dotfiles/.config/git/config`: git name and email
+- `dotfiles/.config/niri/config.kdl`: monitor outputs
+- `dotfiles/.config/matugen/config.toml`: the Obsidian theme output path (`~/obsidian/whit/`)
+- `modules/home/webapp.nix` and `modules/home/scripts/open-apps.nix`: which web apps and applications you use
+- `modules/core/print-test.nix`: printer name and address (only used when `enablePrintMaintenance = true`)
+- `hosts/whit2020/hardware.nix`: not needed for your machine; delete the host or leave it unused
 
-**Automatic updates:**
-Firefox will now automatically re-theme whenever you change wallpapers in Noctalia - no manual intervention needed.
+## Optional features
 
+### VPN
 
-Recommended loop: tweak in GUI -> export -> commit `dotfiles/.config/noctalia/config.toml` -> remove `settings.toml`.
-
-**Customization:**
-- Click the Pywalfox icon → Settings for extensive theme customization options
-- Edit the color template at `dotfiles/.config/matugen/templates/pywalfox.json`
-- Enable custom CSS in Pywalfox settings for advanced theming (requires enabling `toolkit.legacyUserProfileCustomizations.stylesheets` in `about:config`)
-
-### 5. Customize Variables
-
-Review and update other settings in `hosts/<hostname>/variables.nix`:
-- Enable optional features (gaming support, communication apps, etc.)
-- Set your preferred browser and terminal
-- Configure startup applications
-- Change wallpaper path
-
-After making changes, rebuild with `nxr`.
-
-### 7. SSH Keys (Optional)
-
-If you need SSH access to remote systems or for Git over SSH:
+With `enableVPN = true`, put your NordLynx private key in `nordlynx.key` (the key only, nothing else) inside the directory named by `vpnConfigDirectory`, and keep that directory out of this repository. Then:
 
 ```bash
-ssh-keygen -t ed25519 -C "your.email@example.com"
-cat ~/.ssh/id_ed25519.pub  # Copy this to GitHub/GitLab/etc.
+sudo vpn on us        # connect to the best server in a country
+sudo vpn on           # reconnect to the last country
+sudo vpn status
+sudo vpn verify       # check handshake, DNS, and IPv6 leaks
+sudo vpn off
 ```
 
-### 8. Syncthing (Optional)
+A boot service connects automatically to your current country.
 
-If you enabled `enableSyncthing = true` in variables.nix, access the web UI at:
+### Printing and scanning
 
-```
-http://localhost:8384
-```
+With `enablePrint = true`, network printers are discovered automatically. Add one at `http://localhost:631` (Administration, Add Printer) or with `lpinfo -v` and `lpadmin`. Scan with `scanimage -L` or the Simple Scan app.
 
-Configure folders and devices through the web interface.
+### Syncthing
 
-### 9. Printing and Scanning
+With `enableSyncthing = true`, the web UI is at `http://localhost:8384`.
 
-If you enabled `enablePrint = true` in variables.nix:
+### Virtual machines and Docker
 
-**Web Interface (CUPS):**
-1. Open browser to `http://localhost:631`
-2. Click "Administration" → "Add Printer"
-3. Select your network printer from the discovered list
-4. Follow the wizard (drivers auto-configure)
+With `enableVirtualisation = true` you get Docker (with `lazydocker`) and KVM/QEMU with virt-manager, including UEFI and TPM emulation. Put ISOs in `/var/lib/libvirt/isos/`. Useful commands: `virsh list --all`, `virsh start <vm>`, `docker ps`.
 
-**Command Line:**
-```bash
-# List discovered printers
-lpinfo -v
+### Obsidian vault backup
 
-# Add printer
-lpadmin -p PrinterName -v <printer-uri> -E
+Set `obsidianVaultDir` to a vault that is already a git repository with a GitHub remote (and `gh auth login` done). A timer commits and pushes changes every 30 minutes. Enable this on only one machine per vault.
 
-# Print a test page
-lp -d PrinterName /path/to/file.pdf
+### Voice dictation
 
-# List all printers
-lpstat -p -d
-```
+`Mod+V` records speech, transcribes it locally with whisper.cpp, and types the text into the focused window (and presses Enter); `Mod+Ctrl+V` does the same without Enter. The speech model is downloaded when you build.
 
-**Scanning:**
-```bash
-# List available scanners
-scanimage -L
+## Development environments
 
-# Scan to file
-scanimage --format=png > scan.png
-
-# Or use Simple Scan GUI
-simple-scan
-```
-
-### 10. AI Code Editors (Optional)
-
-If you enabled `enableAiCodeEditors = true` in variables.nix, you have access to:
-
-**Claude Code** - Graphical AI IDE with chat interface
-
-**Aider** - Terminal-based agentic AI coding assistant
-
-**Gemini CLI** - Terminal AI assistant
-
-**Setting up API keys:**
-
-For **Aider** (uses Claude by default):
-```bash
-# Get your API key from https://console.anthropic.com/
-# Set it permanently in Fish
-set -Ux ANTHROPIC_API_KEY "your-anthropic-key-here"
-
-# Or for OpenAI GPT models
-set -Ux OPENAI_API_KEY "your-openai-key-here"
-
-# Or for Google Gemini
-set -Ux GEMINI_API_KEY "your-gemini-key-here"
-```
-
-For **Gemini CLI** (optional - falls back to web login without key):
-```bash
-# Copy template and add your key
-cp ~/nixos_config/dotfiles/gem.key.template ~/gem.key
-# Edit ~/gem.key and replace YOUR_API_KEY_HERE
-chmod 600 ~/gem.key
-```
-
-**Using Aider:**
-```bash
-cd your-project
-aider src/main.rs src/lib.rs
-# Chat with AI to make code changes
-```
-
-See `dotfiles/AIDER_SETUP.md` for comprehensive Aider documentation.
-
-## Starting a New Development Project
-
-This config includes pre-configured development environment templates in `templates/` for Rust, Ruby, Rails, and Python. Here's how to start a new Rust project:
-
-### Method 1: GitHub-First (Recommended)
-
-**1. Create the GitHub repository first:**
-```bash
-# Navigate to github.com in your browser and create a new repository
-# OR use GitHub CLI:
-gh repo create my-rust-project --public --clone
-cd my-rust-project
-```
-
-**2. Copy the Rust template:**
-```bash
-cp ~/nixos_config/templates/rust/devenv.nix .
-cp ~/nixos_config/templates/rust/.envrc .
-```
-
-**3. Allow direnv to activate:**
-```bash
-direnv allow
-# This downloads and activates all Rust tools defined in devenv.nix
-# The environment automatically activates whenever you cd into this directory
-```
-
-**4. Initialize the Rust project:**
-```bash
-cargo init
-# Or for a library: cargo init --lib
-```
-
-**5. First commit:**
-```bash
-git add .
-git commit -m "Initial commit with devenv setup"
-git push
-```
-
-### Method 2: Local-First
-
-**1. Create project directory and initialize git:**
-```bash
-mkdir ~/projects/my-rust-project
-cd ~/projects/my-rust-project
-git init
-```
-
-**2. Copy the Rust template:**
-```bash
-cp ~/nixos_config/templates/rust/devenv.nix .
-cp ~/nixos_config/templates/rust/.envrc .
-direnv allow
-```
-
-**3. Initialize the Rust project:**
-```bash
-cargo init
-```
-
-**4. Create GitHub repository and push:**
-```bash
-gh repo create my-rust-project --public --source=. --remote=origin
-git add .
-git commit -m "Initial commit with devenv setup"
-git push -u origin main
-```
-
-### What the Template Provides
-
-The Rust template (`templates/rust/devenv.nix`) includes:
-
-**Tools:**
-- Latest stable Rust toolchain
-- cargo-watch, cargo-edit, cargo-outdated, cargo-audit
-- cargo-bloat, cargo-expand, cargo-flamegraph
-- cargo-nextest (modern test runner), cargo-tarpaulin (coverage)
-- bacon (background code checker), rust-analyzer (LSP)
-
-**Pre-commit hooks:**
-- rustfmt (auto-formatting)
-- clippy (linting)
-
-**Development scripts:**
-```bash
-devenv up          # Start all background services
-cargo run          # Standard run
-cargo test         # Run tests
-cargo watch -x run # Auto-reload on changes
-```
-
-### Templates for Other Languages
-
-The same workflow applies to other templates:
+[`templates/`](templates/) has [devenv](https://devenv.sh) setups for Python, Ruby, Rails (with PostgreSQL and Redis), and Rust, including linters and pre-commit hooks. To use one in a project:
 
 ```bash
-# Ruby
-cp ~/nixos_config/templates/ruby/* .
-
-# Rails (includes PostgreSQL + Redis)
-cp ~/nixos_config/templates/rails/* .
-
-# Python
-cp ~/nixos_config/templates/python/* .
-```
-
-Each template has its own `devenv.nix` with language-specific tools, linters, and formatters pre-configured.
-
-## Architecture
-
-### Three-Tier Structure
-
-1. **Profiles** (`profiles/{amd,intel,nvidia,nvidia-laptop,vm}/`)
-   - Hardware-specific entry points
-   - Import host configuration and driver modules
-   - Enable appropriate GPU drivers
-
-2. **Hosts** (`hosts/{hostname}/`)
-   - `variables.nix` - All user preferences and feature flags
-   - `default.nix` - Host system configuration
-   - `hardware.nix` - Generated hardware configuration
-   - `host-packages.nix` - Host-specific packages
-
-3. **Modules**
-   - `modules/core/` - NixOS system modules
-   - `modules/home/` - Home-manager user configurations
-   - `modules/drivers/` - Hardware driver modules
-
-### Configuration Flow
-
-```
-flake.nix → profile → host → core modules + drivers → home-manager modules
-```
-
-## Customization
-
-### Adding Packages
-
-**System-wide packages:** Edit `modules/core/packages.nix` or `hosts/<hostname>/host-packages.nix`
-
-**User packages:** Add to `home.packages` in the relevant `modules/home/` file
-
-### Keybinds
-
-**Niri keybinds:**
-- Global: `modules/home/niri/keybinds.nix`
-- Host-specific: `modules/home/niri/hosts/<hostname>/keybinds.nix`
-
-### Theming
-
-Edit the base16 color scheme in `modules/core/stylix.nix` to customize colors across all applications.
-
-### Adding New Hosts
-
-1. Create `hosts/<hostname>/` directory with required files
-2. Add to `flake.nix` using the `mkHost` helper:
-
-```nix
-newhostname = mkHost {
-  hostname = "newhostname";
-  profile = "amd";  # or nvidia, intel, nvidia-laptop, vm
-  username = "yourusername";
-};
-```
-
-3. Rebuild and switch
-
-## Useful Commands
-
-```bash
-# System management
-nxr                           # Rebuild system
-nxu                           # Update flake inputs
-nxg                           # Garbage collect old generations
-sudo nixos-rebuild boot       # Set config for next boot
-
-# Git operations (using Fish abbreviations)
-gc "message"                  # Commit all changes
-gp                            # Push to origin
-gpl                           # Pull from origin
-gs                            # Git status
-
-# Niri compositor
-niri msg outputs              # List displays
-niri validate                 # Validate config
-niri msg version              # Check Niri version
-
-# View generations
-nix-env --list-generations    # User generations
-sudo nix-env --list-generations --profile /nix/var/nix/profiles/system  # System
+cd my-project
+cp ~/nixos_config/templates/rust/devenv.nix ~/nixos_config/templates/rust/.envrc .
+direnv allow          # builds the environment; it activates whenever you cd into the folder
 ```
 
 ## Troubleshooting
 
-### Config won't build
-
-Check for syntax errors:
-
-```bash
-nix flake check
-```
-
-### Niri config errors
-
-Validate the generated KDL config:
-
-```bash
-niri validate
-```
-
-Note: KDL uses `//` for comments, not `#`.
-
-### Rollback to previous generation
-
-Boot into a previous generation from the bootloader, or:
-
-```bash
-sudo nixos-rebuild switch --rollback
-```
-
-### GitHub authentication not working
-
-Re-authenticate with GitHub CLI:
-
-```bash
-gh auth logout
-gh auth login
-```
-
-Verify your Git credential configuration:
-
-```bash
-git config --list | grep credential
-```
-
-## Containers (Docker)
-
-This system includes Docker for running containers. 
-
-### Basic Docker Usage
-
-```bash
-# Run a container
-docker run hello-world
-docker run -it ubuntu bash          # Interactive Ubuntu container
-docker run -d -p 8080:80 nginx      # Run nginx in background, expose port 8080
-
-# List containers
-docker ps                            # Running containers
-docker ps -a                         # All containers (including stopped)
-
-# Manage containers
-docker stop <container-id>           # Stop a running container
-docker start <container-id>          # Start a stopped container
-docker rm <container-id>             # Remove a container
-
-# Images
-docker images                        # List downloaded images
-docker pull <image-name>             # Download an image
-docker rmi <image-name>              # Remove an image
-
-# Logs and debugging
-docker logs <container-id>           # View container logs
-docker exec -it <container-id> bash  # Open shell in running container
-```
-
-### Docker Management with lazydocker
-
-For a better experience, use `lazydocker` (a terminal UI for Docker):
-
-```bash
-lazydocker
-```
-
-Navigate with arrow keys, press `x` to see available actions, `q` to quit.
-
-## Virtual Machines
-
-This system includes KVM/QEMU with virt-manager for full virtualization.
-
-### Quick Start
-
-1. **Download an OS ISO** and place it in `/var/lib/libvirt/isos/`
-
-```bash
-# Create directory if needed (should already exist)
-sudo mkdir -p /var/lib/libvirt/isos
-
-# Download an ISO (example: Ubuntu)
-cd /var/lib/libvirt/isos
-sudo wget https://releases.ubuntu.com/22.04/ubuntu-22.04.3-desktop-amd64.iso
-```
-
-2. **Launch virt-manager:**
-
-```bash
-virt-manager
-# Or use keybind: Ctrl+Mod+V
-```
-
-3. **Create a new VM:**
-   - Click "Create a new virtual machine"
-   - Choose "Local install media (ISO image)"
-   - Browse to `/var/lib/libvirt/isos/` and select your ISO
-   - Set memory (4096 MB recommended) and CPUs (2-4 recommended)
-   - Create disk (20-40 GB recommended, format is qcow2 by default)
-   - Name your VM and click "Finish"
-
-### VM Storage Locations
-
-- **ISO files:** `/var/lib/libvirt/isos/` - Put OS installation ISOs here
-- **VM disk images:** `/var/lib/libvirt/images/` - VM disk files stored here (qcow2 format)
-
-### Useful VM Commands
-
-```bash
-# List all VMs
-virsh list --all
-
-# Start/stop VMs from command line
-virsh start <vm-name>
-virsh shutdown <vm-name>
-virsh destroy <vm-name>      # Force power off
-
-# Autostart VM on boot
-virsh autostart <vm-name>
-virsh autostart --disable <vm-name>
-
-# VM information
-virsh dominfo <vm-name>
-virt-top                     # htop for VMs
-```
-
-### Features Enabled
-
-Your VM setup includes:
-- **Hardware acceleration (KVM)** - VMs run at near-native speed
-- **SPICE** - Better graphics, clipboard sharing, USB redirection
-- **UEFI support** - Can install modern OSes like Windows 11
-- **TPM emulation** - Required for Windows 11
-- **3D acceleration** - Basic 3D graphics support in VMs
-- **Snapshots** - Disk format (qcow2) supports VM snapshots
-
-### Tips
-
-- **Performance:** VMs use host CPU passthrough for best performance
-- **Display:** Resize virt-manager window and the VM display will auto-resize
-- **USB devices:** Can be passed through to VMs via virt-manager device menu
-- **Networking:** VMs automatically get internet through NAT (virbr0 bridge)
-- **Windows drivers:** virtio-win package included for Windows guest optimization
+- **Build fails with "path does not exist":** a new file is not tracked by git yet; run `git add <file>`.
+- **Build succeeds but something looks wrong:** roll back as described above.
+- **A dotfile change did not apply:** check that it is listed in `dotfiles/install.conf.yaml`, then run `sudo systemctl restart dotbot-link`.
+- **niri config error:** run `niri validate` (KDL comments start with `//`).
+- **Git push asks for a password:** run `gh auth login` again, and check `git config --list | grep credential`.
 
 ## Resources
 
-- [NixOS Manual](https://nixos.org/manual/nixos/stable/)
-- [Home Manager Manual](https://nix-community.github.io/home-manager/)
-- [Niri Documentation](https://github.com/YaLTeR/niri)
-- [Docker Documentation](https://docs.docker.com/)
-- [libvirt Documentation](https://libvirt.org/)
+- [NixOS manual](https://nixos.org/manual/nixos/stable/)
+- [Home Manager manual](https://nix-community.github.io/home-manager/)
+- [niri documentation](https://github.com/YaLTeR/niri/wiki)
 
-## Credits & Thanks
+## Credits
 
-This configuration is based on the excellent work of:
-
-- **ZaneyOS** by Zaney - [GitHub](https://github.com/Zaney1/ZaneyOS)
-  - Original flake-based NixOS configuration system that pioneered many of the modular patterns used here
-
-- **Black Don's NixOS Config** by Black Don - [GitHub](https://github.com/BlackDon/nixos-config)
-  - Built upon ZaneyOS with additional refinements and features
-
-This configuration continues that evolution with further customizations and adaptations to my workflow. Thank you to both authors for their foundational work!
+This configuration descends from [ZaneyOS](https://github.com/Zaney1/ZaneyOS) by Zaney and [Black Don's NixOS config](https://github.com/BlackDon/nixos-config). Thank you to both authors for the foundation. The license is MIT (see [LICENSE](LICENSE)).

@@ -3,8 +3,6 @@
 - once the next version of niri releases, consider setting up press and release options for mod+v
   to enable push-to-talk
 
-- setup AGENTS.md
-
 - removed pkg-config; may need to be added to devenv's
 
 Looking at your system, here are some good candidates for matugen integration:

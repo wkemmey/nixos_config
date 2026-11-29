@@ -1,93 +1,26 @@
-# Whit's NixOS Config - AI Agent Instructions
+# GitHub Copilot instructions
 
-This is a flake-based NixOS configuration system with modular architecture, home-manager integration, and hardware-profile-based deployments.
+Read [AGENTS.md](../AGENTS.md) first; it describes the repository, conventions, validation commands, and safety rules for all AI agents. This file adds only what is specific to Copilot in VS Code.
 
-## Architecture Overview
+## Environment
 
-**Three-tier structure:**
-1. **Profiles** (`profiles/{amd,intel,nvidia,nvidia-laptop,vm}/`) - Hardware-specific entry points that import host + drivers
-2. **Hosts** (`hosts/{hostname}/`) - Per-machine settings via `variables.nix`, plus `default.nix` and `hardware.nix`
-3. **Modules** - Reusable configuration units:
-   - `modules/core/` - NixOS system modules
-   - `modules/home/` - Home-manager user configs
-   - `modules/drivers/` - Hardware driver modules with `mkEnableOption` toggles
+- The user's login shell is **fish**, run in the **foot** terminal. The VS Code integrated terminal, and the terminal Copilot uses to run commands, is **bash** (`TERM_PROGRAM=vscode`; `$SHELL` still says fish, but the running shell is bash).
+- When running commands yourself, use bash syntax: `$(hostname)`, not fish's `(hostname)`; `&&` works in both, but `; and` / `; or` are fish-only.
+- When giving the user commands to run in their own terminal, make them fish-compatible, or note the difference. Avoid bash-only syntax such as heredocs, `[[ ]]`, `VAR=$(...)` assignments, `for x in ...; do ...; done`, and `export VAR=x` in snippets (fish uses `set -x VAR x`).
+- Fish abbreviations (`nxr`, `nxu`, `nxg`, `gp`, `gc`, ...) and aliases (`ls` for eza) exist only in interactive fish. Use the full commands in the VS Code terminal.
+- Terminal output wraps at about 80 columns, which splits long lines and store paths. Filter with `tail`, `grep`, or `--json` plus `jq` when reading results.
 
-**Key flow:** `flake.nix` → profile → host → core modules + drivers → home-manager modules
+## VS Code
 
-## Critical Developer Workflows
+- VS Code and its extensions (including `github.copilot` and `github.copilot-chat`) are installed declaratively in `modules/home/vscode.nix`. Do not suggest installing extensions through the UI; add them to that file.
+- User settings are the dotfile `dotfiles/.config/Code/User/settings.json`, symlinked to `~/.config/Code/User/settings.json`. Edits made in the VS Code settings UI land in the repo. Theme colors in that file are merged in by matugen (`dotfiles/.config/matugen/merge-vscode-colors.sh`), so avoid hand-editing the color customizations.
+- `.vscode/` is gitignored; do not put shared settings there.
+- The `code` fish abbreviation filters harmless Wayland warnings; it does not apply in the VS Code terminal.
 
-### Building & Deploying
-- **Standard rebuild:** `sudo nixos-rebuild switch --flake .#<hostname>` (or `nh os switch` if NH is configured)
-- **Fish abbreviations** (see `modules/home/fish/default.nix`):
-  - `nxr` - Rebuild and switch system configuration
-  - `nxu` - Update flake inputs
-  - `nxg` - Full garbage collection (user + system)
-  - `nxcd` - cd to nixos_config directory
-- **NH tool configured:** `modules/core/nh.nix` sets up `nh` with auto-cleanup (7d retention, keep 5 gens)
+## Working in this repo with Copilot tools
 
-### Adding New Hosts
-1. Create `hosts/<hostname>/` with `default.nix`, `hardware.nix`, `variables.nix`, `host-packages.nix`
-2. Add to `flake.nix` nixosConfigurations using `mkHost` helper
-3. Reference existing hosts (e.g., `hosts/whit2020/`) as templates
-4. Use `install.sh` for interactive setup (prompts for hostname, username, profile)
-
-### Configuration Customization
-**All user preferences live in `hosts/<hostname>/variables.nix`:**
-- Feature flags: `enableGamingSupport`, `enableSyncthing`, `enableCommunicationApps`, etc.
-- User info: `userFullName`
-- Apps: `defaultBrowser`, `defaultTerminal`, `defaultShell`, `startupApps`
-
-**To add new features:** Check if module already exists in `modules/core/`. If it uses variables, import from host: `let inherit (import ../../hosts/${host}/variables.nix) featureFlagName;`
-
-## Project-Specific Conventions
-
-### Module Patterns
-- **Driver modules** use `lib.mkEnableOption` with `cfg.enable` pattern (see `modules/drivers/amd-drivers.nix`)
-- **Core modules** often use conditional imports via variables.nix flags with `lib.mkIf` (see `modules/core/gaming-support.nix`)
-- **Home modules** in `modules/home/default.nix` are always imported; conditional logic lives inside module files
-
-### Home Manager Integration
-- User config is in `modules/core/user.nix` which imports home-manager as NixOS module
-- Home configs are at `modules/home/`, imported as `imports = [ ./../home ];`
-- Shell is explicitly set to Fish (`shell = pkgs.fish;`) with system-wide enable for completions
-
-### Niri Compositor Setup
-- Primary window manager, configured in `modules/home/niri/`
-- Settings split across `niri.nix`, `keybinds.nix`, `layout.nix`, `startup.nix`, `windowrules.nix`
-- Host-specific overrides: `modules/home/niri/hosts/<hostname>/keybinds.nix` (optional, falls back to defaults)
-- Uses variables from `hosts/<hostname>/variables.nix` for terminal, browser, wallpaper
-
-### Theming
-- Theming is managed through Noctalia shell configuration
-- Wallpapers are stored in `/wallpapers/` directory
-- Noctalia settings in `dotfiles/.config/noctalia-shell/settings.json`
-
-### Custom Scripts
-- Defined in `modules/home/scripts/` as Nix expressions returning derivations
-- Use `pkgs.writeShellScriptBin` pattern (see `emopicker.nix`, `dictate.nix`)
-- All scripts assembled in `modules/home/scripts/default.nix` and added to `home.packages`
-
-## Important Files
-
-- `flake.nix` - Inputs (nixpkgs, home-manager, noctalia) and host definitions via `mkHost`
-- `install.sh` - Interactive installer (generates hardware-config, creates host files)
-- `modules/core/user.nix` - User creation + home-manager integration point
-- `modules/home/default.nix` - Home-manager module index
-
-## Testing & Validation
-- **No formal test suite** - validation is through `nixos-rebuild` build success
-- **Build without activation:** `nixos-rebuild build --flake .#<hostname>`
-- **Check syntax:** Nix will error on parse failures during build
-- **Rollback:** NixOS generations in bootloader; `sudo nixos-rebuild switch --rollback`
-
-## Common Tasks
-
-**Add system package:** Edit `modules/core/packages.nix` or host-specific `hosts/<hostname>/host-packages.nix`
-
-**Add user package:** Add to `home.packages` in relevant `modules/home/` file
-
-**Change shell:** Update `defaultShell` in `hosts/<hostname>/variables.nix` (options: "fish", "bash")
-
-**Add keybind:** Edit `modules/home/niri/keybinds.nix` or create host override in `modules/home/niri/hosts/<hostname>/keybinds.nix`
-
-**Modify theme:** Edit Noctalia settings in `dotfiles/.config/noctalia-shell/settings.json`
+- New files must be `git add`ed (`git add -N <file>` is enough) before Nix can see them.
+- Prefer building over switching: `nix build --dry-run .#nixosConfigurations.whit2020.config.system.build.toplevel` or `nixos-rebuild build --flake .#whit2020`. Do not run `sudo`, `nixos-rebuild switch`, or garbage collection without the user asking.
+- Use the file edit tools rather than shell redirection to change files, and read a file before editing it; the user also edits files directly and a formatter may change them between turns.
+- Do not create markdown files to document changes unless asked.
+- Keep replies short and impersonal; link files with workspace-relative paths.
