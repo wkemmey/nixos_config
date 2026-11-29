@@ -1,4 +1,10 @@
-{ pkgs, inputs, username, config, ... }:
+{
+  pkgs,
+  inputs,
+  username,
+  config,
+  ...
+}:
 let
   unstable = inputs.unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 in
@@ -32,12 +38,11 @@ in
     };
   };
 
-
   nixpkgs.config.allowUnfree = true;
 
   environment.systemPackages = with pkgs; [
     # terminal emulators and launchers
-    fuzzel # application launcher (used by niri keybinds, emopicker script)
+    fuzzel # dmenu picker (emoji picker + cheat sheet)
 
     # disk usage utilities
     duf # modern disk usage viewer (for user)
@@ -101,7 +106,7 @@ in
     socat # socket utility (used by screenshootin script)
 
     # system utilities
-    libnotify # desktop notification support (used by emopicker9000, note-from-clipboard scripts)
+    libnotify # desktop notification support (used by emopicker + dictate scripts)
     xwayland-satellite # xwayland support outside compositor (used by niri.nix for x11 app support)
 
     # development tools
@@ -132,9 +137,12 @@ in
     bat-extras.batpipe # bat preprocessor for various file types
     # system monitor; the gpu-enabled build matches the driver enabled by the profile
     (
-      if config.drivers.nvidia.enable then btop-cuda
-      else if config.drivers.amdgpu.enable then btop-rocm
-      else btop
+      if config.drivers.nvidia.enable then
+        btop-cuda
+      else if config.drivers.amdgpu.enable then
+        btop-rocm
+      else
+        btop
     )
     cava # audio visualizer
     eza # modern ls replacement

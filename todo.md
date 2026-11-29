@@ -135,3 +135,6 @@ Modules then only use config.*, and you keep one editable file.
 
 For this repo I'd keep variables.nix, and write any new settings as proper options that the host or profile sets from it. Converting the existing import ... variables.nix lines is optional cleanup, with modest benefit.
 
+
+
+consider replacing fuzzel (emoji picker and niri cheatsheet) with rofi-wayland for nicer looks
