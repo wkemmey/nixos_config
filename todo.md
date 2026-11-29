@@ -138,3 +138,4 @@ For this repo I'd keep variables.nix, and write any new settings as proper optio
 
 
 consider replacing fuzzel (emoji picker and niri cheatsheet) with rofi-wayland for nicer looks
+consider removing fuzzel emoji picker. noctalia has one.  only reason to keep it is in case i ever want to move away from noctalia, or choose between two desktop environments, but that would likely have many other impacts.
