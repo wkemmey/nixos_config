@@ -8,6 +8,9 @@
     settings = {
       keyboard.layout = "us";
       cursor.size = 24;
+      appearance.font_family = "Ubuntu";
+      clock.time_font_size = 64;
+      clock.date_font_size = 18;
     };
   };
 }
