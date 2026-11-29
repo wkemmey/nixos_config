@@ -63,6 +63,9 @@ alias ld 'eza -lhD --icons=auto'
 alias ldot 'eza -lhd .*'
 alias tree 'eza --tree'
 
+# duf: hide the special filesystems (tmpfs, cgroups, etc.)
+alias duf 'duf -hide special'
+
 # fish abbreviations (expanded when pressing space or enter)
 # single key shortcuts
 abbr -a c clear

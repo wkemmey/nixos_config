@@ -16,7 +16,6 @@
     ./print-test.nix       # weekly print-head maintenance test page
     ./security.nix         # security settings: polkit, gnome-keyring
     ./services.nix         # system services: dbus, gnome services
-    ./starship.nix         # starship prompt configuration
     ./syncthing.nix        # file synchronization service
     ./system.nix           # core system settings: locale, timezone
     ./thunar.nix           # thunar file manager

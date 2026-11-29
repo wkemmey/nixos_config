@@ -20,11 +20,11 @@ pkgs.writeShellScriptBin "open-apps" ''
 
   # spawn the apps in order, each opening on the focused workspace.
   # small sleeps so they map in order (left to right); bump if the order is off.
-  ${pkgs.niri}/bin/niri msg action spawn -- gtk-launch fastmail
+  ${pkgs.niri}/bin/niri msg action spawn -- ${pkgs.gtk3}/bin/gtk-launch fastmail
   ${pkgs.coreutils}/bin/sleep 1
   ${pkgs.niri}/bin/niri msg action spawn -- obsidian
   ${pkgs.coreutils}/bin/sleep 2
   ${pkgs.niri}/bin/niri msg action spawn -- slack
   ${pkgs.coreutils}/bin/sleep 2
-  ${pkgs.niri}/bin/niri msg action spawn -- gtk-launch youtube-music
+  ${pkgs.niri}/bin/niri msg action spawn -- ${pkgs.gtk3}/bin/gtk-launch youtube-music
 ''

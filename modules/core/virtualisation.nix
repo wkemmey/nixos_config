@@ -38,6 +38,7 @@ lib.mkIf enableVirtualisation {
     virt-viewer # view virtual machines
     lazydocker
     docker-client
+    docker-compose # docker multi-container management
     qemu_kvm # kvm support
     OVMF # uefi firmware
     swtpm # tpm emulation

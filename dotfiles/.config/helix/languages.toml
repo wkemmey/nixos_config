@@ -1,0 +1,4 @@
+# helix's default nix language server is nil; use nixd instead
+[[language]]
+name = "nix"
+language-servers = ["nixd"]

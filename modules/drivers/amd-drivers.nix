@@ -12,9 +12,9 @@ in
     systemd.tmpfiles.rules = [ "L+    /opt/rocm/hip   -    -    -     -    ${pkgs.rocmPackages.clr}" ];
     services.xserver.videoDrivers = [ "amdgpu" ];
     
-    # enable amd gpu monitoring in btop
-    environment.systemPackages = [
-      (pkgs.btop.override { rocmSupport = true; })
+    # enable amd gpu monitoring in btop (pkgs.btop is installed in modules/core/packages.nix)
+    nixpkgs.overlays = [
+      (final: prev: { btop = prev.btop.override { rocmSupport = true; }; })
     ];
   };
 }

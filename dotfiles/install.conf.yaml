@@ -33,13 +33,12 @@
     ~/.config/noctalia: .config/noctalia
     ~/.config/starship.toml: .config/starship.toml
     ~/.config/bat/config: .config/bat/config
-    ~/.config/bottom/bottom.toml: .config/bottom/bottom.toml
     ~/.config/btop/btop.conf: .config/btop/btop.conf
     ~/.config/btop/themes: .config/btop/themes
-    ~/.config/htop/htoprc: .config/htop/htoprc
     ~/.config/cava/config: .config/cava/config
     ~/.config/tealdeer/config.toml: .config/tealdeer/config.toml
     ~/.config/helix/config.toml: .config/helix/config.toml
+    ~/.config/helix/languages.toml: .config/helix/languages.toml
     ~/.config/opencode/opencode.jsonc: .config/opencode/opencode.jsonc
     ~/.config/opencode/cli.json: .config/opencode/cli.json
     ~/.config/fuzzel/fuzzel.ini: .config/fuzzel/fuzzel.ini

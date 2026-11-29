@@ -30,10 +30,10 @@ in
       # optionally, you may need to select the appropriate driver version for your specific gpu
       package = config.boot.kernelPackages.nvidiaPackages.latest;
     };
-    
-    # enable nvidia gpu monitoring in btop
-    environment.systemPackages = [
-      (pkgs.btop.override { cudaSupport = true; })
+
+    # enable nvidia gpu monitoring in btop (pkgs.btop is installed in modules/core/packages.nix)
+    nixpkgs.overlays = [
+      (final: prev: { btop = prev.btop.override { cudaSupport = true; }; })
     ];
   };
 }

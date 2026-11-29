@@ -1,12 +1,31 @@
-{ pkgs, lib, host, inputs, ... }: {
+{ pkgs, inputs, username, ... }:
+let
+  unstable = inputs.unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+in
+{
   programs = {
     dconf.enable = true;
     seahorse.enable = true;
     fuse.userAllowOther = true;
     mtr.enable = true;
-    gnupg.agent = {
+    # gnome-keyring-daemon is enabled in services.nix, so i don't think we ned gnupg.agent
+    #gnupg.agent = {
+    #  enable = true;
+    #  enableSSHSupport = true;
+    #};
+    # git itself; user settings live in the ~/.config/git/config dotfile
+    git.enable = true;
+    # starship prompt; user settings live in the ~/.config/starship.toml dotfile
+    starship.enable = true;
+    firefox = {
       enable = true;
-      enableSSHSupport = true;
+      # wires the pywalfox native host into the firefox wrapper (no stale store paths)
+      nativeMessagingHosts.packages = [ pkgs.pywalfox-native ];
+    };
+    _1password-gui = {
+      enable = true;
+      # lets 1password integrate with polkit (system authentication)
+      polkitPolicyOwners = [ username ];
     };
   };
 
@@ -19,9 +38,7 @@
 
     # disk usage utilities
     duf # modern disk usage viewer (for user)
-    dysk # disk usage utility (for user)
     gdu # graphical disk usage analyzer (for user)
-    ncdu # ncurses disk usage analyzer (for user)
 
     # hardware information and control
     brightnessctl # screen brightness control (for user)
@@ -39,7 +56,7 @@
     p7zip # 7z/rar archive support (yazi archive preview)
 
     # text editors
-    gedit # simple graphical text editor (for user)
+    gnome-text-editor # simple graphical text editor (for user; gtk4, uses the gtk dotfiles)
 
     # image and graphics
     eog # image viewer (for user)
@@ -51,14 +68,12 @@
     mpv # versatile video player (for user)
     pavucontrol # audio level and device control (for user)
     playerctl # media player control through scripts (for user)
-    sox # audio processing for ffmpeg (dependency for ffmpeg)
     v4l-utils # video4linux utilities (dependency for obs virtual camera)
 
     # media applications
     picard # music metadata editor and cover art downloader (for user)
 
     # productivity and utilities
-    _1password-gui # password manager (for user)
     dropbox-cli # cloud storage and file sync (for user)
     obsidian # note-taking app
     quickemu # fast vm creation tool
@@ -67,10 +82,9 @@
     # communication apps
     slack # team chat
 
-    # web browsers
-    firefox # mozilla firefox browser (for user, set as default for xdg)
-    pywalfox-native # native messaging host for pywalfox firefox extension
-    google-chrome
+    # web browsers (firefox is enabled via programs.firefox above)
+    pywalfox-native # pywalfox cli (matugen post_hook runs `pywalfox update`; also the manifest dotfile's path)
+    google-chrome # chrome for the --app= web apps in modules/home/webapp.nix; also usable interactively
 
     # networking utilities
     gping # graphical ping tool (for user)
@@ -80,7 +94,6 @@
     cmatrix # matrix movie effect (for user)
     jq # json processor (used by matugen vscode color merge script; yazi json preview)
     killall # kill all instances of a program (for user)
-    nitch # minimal fetch utility (for user)
     onefetch # git repository information display (for user)
     ripgrep # fast grep alternative (for user; yazi 'S' search)
     socat # socket utility (used by screenshootin script)
@@ -92,6 +105,8 @@
     # development tools
     gum # shell script styling and prompts (for user)
     popsicle # usb flasher utility (for user)
+    helix # modal text editor (for user)
+    unstable.opencode # terminal ai coding agent (unstable)
 
     # development environment tools
     devenv # declarative development environments (for user)
@@ -99,24 +114,8 @@
     # nix language tools
     nixfmt # nix code formatter (for user)
     nixd # nix language server (for user)
-    nil # nix language server (for user)
 
-    # text editors
-    helix # modal text editor (for user)
-    inputs.unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.opencode # terminal ai coding agent (unstable)
-
-    # rust development tools
-    #rustup # rust toolchain manager (for user)
-    #rust-analyzer # rust language server (for user)
-    #gcc # rust dependency (for user)
-
-    # containerization
-    docker-compose # docker multi-container management (for user)
-
-    # libraries and frameworks
-    gtk3 # gtk3 library (system dependency for gtk apps)
-    gtk4 # gtk4 library (system dependency for gtk apps)
-    pkg-config # package configuration tool (build-time dependency for compiling software)
+    # document tools
     poppler-utils # pdf rendering tools (yazi pdf preview)
 
     # file sharing
@@ -128,26 +127,21 @@
     foot # terminal emulator
     fzf # fuzzy finder (shell + yazi 'z' jump)
     gh # github cli
-    git # version control
     lazygit # git tui
-    starship # shell prompt
     bat # cat with syntax highlighting
     bat-extras.batman # man pages with bat
     bat-extras.batpipe # bat preprocessor for various file types
-    bottom # system monitor
-    btop # system monitor (GPU support added in driver modules)
-    htop # system monitor
+    btop # system monitor (gpu support comes from an overlay in the driver modules)
     cava # audio visualizer
     eza # modern ls replacement
     tealdeer # tldr client
     zoxide # smart directory jumper (shell cd + yazi 'Z' jump)
     inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default # noctalia shell
-    
+
     # wayland utilities
     wl-clipboard # wayland clipboard utilities (wl-copy, wl-paste) - used by clipboard history, color picker, scripts
     udiskie # usb drive automounter
     matugen # material you color generator for theming
-    
 
     # cursor and icon themes
     bibata-cursors

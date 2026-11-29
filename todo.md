@@ -5,6 +5,8 @@
 
 - setup AGENTS.md
 
+- removed pkg-config; may need to be added to devenv's
+
 Looking at your system, here are some good candidates for matugen integration:
 
 Already Integrated ✅
@@ -96,3 +98,8 @@ Enable Hardware Acceleration in NixOS
       };
     }
 
+
+
+
+
+In the 26.11 ntfs.nix, boot.supportedFilesystems = [ "ntfs" ] installs the new ntfsprogs-plus tools instead of ntfs3g when the kernel is 7.1 or newer. It installs ntfs3g only for older kernels or when ntfs-3g is enabled explicitly. Your mounts use fsType = "ntfs-3g" on the zen kernel. Whether this bites depends on the kernel version, which I haven't checked. If you upgrade to a 7.1+ kernel and the mounts fail, set boot.supportedFilesystems = [ "ntfs-3g" ];. I haven't checked how 26.05 handles that name, so test it in a nixos-rebuild build first.
