@@ -1,31 +1,32 @@
-{ lib, pkgs, config, ... }:
-with lib;
+{ lib, config, ... }:
 let
   cfg = config.drivers.nvidia-prime;
 in
 {
   options.drivers.nvidia-prime = {
-    enable = mkEnableOption "Enable Nvidia Prime Hybrid GPU Offload";
-    intelBusID = mkOption {
-      type = types.str;
-      default = "PCI:0:2:0";
+    enable = lib.mkEnableOption "Nvidia Prime hybrid gpu offload";
+    # no defaults: bus ids differ per machine, so set them in the host's
+    # variables.nix (run 'lspci | grep VGA' to find them)
+    intelBusID = lib.mkOption {
+      type = lib.types.str;
+      example = "PCI:0:2:0";
+      description = "PCI bus id of the intel gpu.";
     };
-    nvidiaBusID = mkOption {
-      type = types.str;
-      default = "PCI:1:0:0";
+    nvidiaBusID = lib.mkOption {
+      type = lib.types.str;
+      example = "PCI:1:0:0";
+      description = "PCI bus id of the nvidia gpu.";
     };
   };
-  config = mkIf cfg.enable {
-    hardware.nvidia = {
-      prime = {
-        offload = {
-          enable = true;
-          enableOffloadCmd = true;
-        };
-        # make sure to use the correct bus id values for your system!
-        intelBusId = "${cfg.intelBusID}";
-        nvidiaBusId = "${cfg.nvidiaBusID}";
+
+  config = lib.mkIf cfg.enable {
+    hardware.nvidia.prime = {
+      offload = {
+        enable = true;
+        enableOffloadCmd = true;
       };
+      intelBusId = cfg.intelBusID;
+      nvidiaBusId = cfg.nvidiaBusID;
     };
   };
 }

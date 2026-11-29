@@ -1,39 +1,42 @@
-{ lib, pkgs, config, ... }:
-with lib;
+{ lib, config, ... }:
 let
   cfg = config.drivers.nvidia;
 in
 {
   options.drivers.nvidia = {
-    enable = mkEnableOption "Enable Nvidia Drivers";
+    enable = lib.mkEnableOption "Nvidia drivers";
+    open = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Use the nvidia open-source kernel module (not the third-party "nouveau"
+        driver). Supported on Turing (RTX 20xx / GTX 16xx) and newer, including
+        the RTX 30xx and 40xx series, and recommended by nvidia for those gpus.
+        Set to false for Pascal (GTX 10xx) and older, which the open module
+        does not support. Full list: https://github.com/NVIDIA/open-gpu-kernel-modules#compatible-gpus
+      '';
+    };
   };
-  config = mkIf cfg.enable {
+
+  config = lib.mkIf cfg.enable {
     services.xserver.videoDrivers = [ "nvidia" ];
     hardware.nvidia = {
-      # modesetting is required
+      # modesetting is required for wayland compositors (niri); it also turns on
+      # nvidia-drm.fbdev automatically
       modesetting.enable = true;
-      # nvidia power management; experimental, and can cause sleep/suspend to fail
+      # saves and restores vram across suspend/resume; off by default, set to true
+      # if you suspend and see a corrupted display or a failed resume
       powerManagement.enable = false;
-      # fine-grained power management; turns off gpu when not in use
-      # experimental and only works on modern nvidia gpus (turing or newer)
+      # fine-grained power management (turns the gpu off when idle); only valid
+      # together with prime offload on a laptop (turing or newer), so leave false
       powerManagement.finegrained = false;
-      # use the nvidia open source kernel module (not to be confused with the
-      # independent third-party "nouveau" open source driver)
-      # support is limited to the turing and later architectures; full list of
-      # supported gpus is at:
-      # https://github.com/NVIDIA/open-gpu-kernel-modules#compatible-gpus
-      # only available from driver 515.43.04+
-      # currently alpha-quality/buggy, so false is currently the recommended setting
-      open = true;
+      # kernel module flavor; see the drivers.nvidia.open option above
+      open = cfg.open;
       # enable the nvidia settings menu, accessible via `nvidia-settings`
       nvidiaSettings = true;
-      # optionally, you may need to select the appropriate driver version for your specific gpu
-      package = config.boot.kernelPackages.nvidiaPackages.latest;
+      # stable = the driver branch nixpkgs considers safest; "latest" tracks
+      # the newest release and can break after a flake update
+      package = config.boot.kernelPackages.nvidiaPackages.stable;
     };
-
-    # enable nvidia gpu monitoring in btop (pkgs.btop is installed in modules/core/packages.nix)
-    nixpkgs.overlays = [
-      (final: prev: { btop = prev.btop.override { cudaSupport = true; }; })
-    ];
   };
 }

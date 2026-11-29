@@ -8,14 +8,11 @@ in
     ../../modules/drivers
     ../../modules/core
   ];
-  # enable gpu drivers
-  drivers.amdgpu.enable = false;
+  # enable gpu drivers (all others default to off)
   drivers.nvidia.enable = true;
   drivers.nvidia-prime = {
     enable = true;
     intelBusID = "${intelID}";
     nvidiaBusID = "${nvidiaID}";
   };
-  drivers.intel.enable = false;
-  vm.guest-services.enable = false;
 }

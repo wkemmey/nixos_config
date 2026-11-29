@@ -1,20 +1,17 @@
 { lib, pkgs, config, ... }:
-with lib; let
+let
   cfg = config.drivers.intel;
-in {
+in
+{
   options.drivers.intel = {
-    enable = mkEnableOption "Enable Intel Graphics Drivers";
+    enable = lib.mkEnableOption "Intel graphics drivers";
   };
 
-  config = mkIf cfg.enable {
-    # opengl
-    hardware.graphics = {
-      extraPackages = with pkgs; [
-        intel-media-driver
-        vaapiIntel
-        vaapiVdpau
-        libvdpau-va-gl
-      ];
-    };
+  config = lib.mkIf cfg.enable {
+    # hardware.graphics itself is enabled in modules/core/hardware.nix
+    hardware.graphics.extraPackages = with pkgs; [
+      intel-media-driver # va-api (iHD) video acceleration, broadwell and newer
+      vpl-gpu-rt # quick sync (oneVPL) video encode/decode, 11th gen and newer
+    ];
   };
 }

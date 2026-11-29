@@ -110,3 +110,28 @@ In the 26.11 ntfs.nix, boot.supportedFilesystems = [ "ntfs" ] installs the new n
 Remove the gnupg.agent block from packages.nix:11-14. Without it, SSH_AUTH_SOCK stops pointing at gpg-agent.
 After the rebuild, check echo $SSH_AUTH_SOCK. It should be ssh. The gcr socket unit sets that variable in the systemd user environment, but I haven't confirmed that a terminal launched from niri inherits it.
 If it's empty, set it in your session with environment.sessionVariables.SSH_AUTH_SOCK = "$XDG_RUNTIME_DIR/gcr/ssh";, or export it in config.fish.
+
+
+
+
+
+
+Yes, for most settings, but not enough to justify rewriting everything.
+
+Where options are better
+
+Type checking and defaults: a typo or wrong type fails at evaluation. With variables.nix, a misspelled name or a missing or fallback can silently do nothing or give an unhelpful error.
+No plumbing: each module that uses a variable has to do import ../../hosts/${host}/variables.nix, which requires host to be passed in. Options are read as config.x.y.
+Self-documenting: the description sits next to the setting, and other modules can read the value, as packages.nix does with config.drivers.nvidia.enable.
+Overridable: a profile or host can override a module's default without editing the module.
+Where variables.nix is better
+
+All of a machine's preferences are in one flat file. That's easy to scan, and install.sh can generate it.
+It's simple to understand.
+A middle option
+Keep variables.nix as the one place you edit per host, but stop importing it in each module. Read it once, for example in the host's default.nix, and use it to set options:
+
+Modules then only use config.*, and you keep one editable file.
+
+For this repo I'd keep variables.nix, and write any new settings as proper options that the host or profile sets from it. Converting the existing import ... variables.nix lines is optional cleanup, with modest benefit.
+

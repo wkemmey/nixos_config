@@ -1,4 +1,4 @@
-{ pkgs, inputs, username, ... }:
+{ pkgs, inputs, username, config, ... }:
 let
   unstable = inputs.unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 in
@@ -130,7 +130,12 @@ in
     bat # cat with syntax highlighting
     bat-extras.batman # man pages with bat
     bat-extras.batpipe # bat preprocessor for various file types
-    btop # system monitor (gpu support comes from an overlay in the driver modules)
+    # system monitor; the gpu-enabled build matches the driver enabled by the profile
+    (
+      if config.drivers.nvidia.enable then btop-cuda
+      else if config.drivers.amdgpu.enable then btop-rocm
+      else btop
+    )
     cava # audio visualizer
     eza # modern ls replacement
     tealdeer # tldr client

@@ -4,10 +4,6 @@
     ../../modules/drivers
     ../../modules/core
   ];
-  # enable gpu drivers
-  drivers.amdgpu.enable = false;
-  drivers.nvidia.enable = false;
-  drivers.nvidia-prime.enable = false;
-  drivers.intel.enable = false;
+  # enable guest services (all gpu drivers default to off)
   vm.guest-services.enable = true;
 }
