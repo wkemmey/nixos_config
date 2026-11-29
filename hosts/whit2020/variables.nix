@@ -24,11 +24,6 @@
   timeZone = "America/New_York";
   consoleKeyMap = "us";
 
-  # release this machine was first installed with; NEVER change it after install
-  # (it is not the nixos version in use). used for system.stateVersion and
-  # home.stateVersion. set to the current release when adding a new host.
-  stateVersion = "25.11";
-
   # default applications
   defaultShell = "fish";
 
@@ -53,4 +48,9 @@
   # prints a full-color test page once a week to keep inkjet heads from drying.
   # run on only ONE machine that has the printer (requires enablePrint = true).
   enablePrintMaintenance = true;  # weekly print test page (keep heads from drying)
+  
+  # release this machine was first installed with; NEVER change it after install
+  # (it is not the nixos version in use). used for system.stateVersion and
+  # home.stateVersion. set to the current release when adding a new host.
+  stateVersion = "25.11";
 }
