@@ -17,10 +17,13 @@ in
     git.enable = true;
     # starship prompt; user settings live in the ~/.config/starship.toml dotfile
     starship.enable = true;
-    firefox = {
+    # pywalfox's native host manifest is the ~/.mozilla/native-messaging-hosts/pywalfox.json dotfile
+    firefox.enable = true;
+    # localsend via its module (instead of a plain package) so openFirewall opens port 53317,
+    # which is needed for other devices to discover this machine and send files to it
+    localsend = {
       enable = true;
-      # wires the pywalfox native host into the firefox wrapper (no stale store paths)
-      nativeMessagingHosts.packages = [ pkgs.pywalfox-native ];
+      openFirewall = true;
     };
     _1password-gui = {
       enable = true;
@@ -117,9 +120,6 @@ in
 
     # document tools
     poppler-utils # pdf rendering tools (yazi pdf preview)
-
-    # file sharing
-    localsend # local network file sharing (for user)
 
     # packages for dotfiles-managed configs
     fastfetch # system info

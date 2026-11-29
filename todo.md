@@ -103,3 +103,10 @@ Enable Hardware Acceleration in NixOS
 
 
 In the 26.11 ntfs.nix, boot.supportedFilesystems = [ "ntfs" ] installs the new ntfsprogs-plus tools instead of ntfs3g when the kernel is 7.1 or newer. It installs ntfs3g only for older kernels or when ntfs-3g is enabled explicitly. Your mounts use fsType = "ntfs-3g" on the zen kernel. Whether this bites depends on the kernel version, which I haven't checked. If you upgrade to a 7.1+ kernel and the mounts fail, set boot.supportedFilesystems = [ "ntfs-3g" ];. I haven't checked how 26.05 handles that name, so test it in a nixos-rebuild build first.
+
+
+
+
+Remove the gnupg.agent block from packages.nix:11-14. Without it, SSH_AUTH_SOCK stops pointing at gpg-agent.
+After the rebuild, check echo $SSH_AUTH_SOCK. It should be ssh. The gcr socket unit sets that variable in the systemd user environment, but I haven't confirmed that a terminal launched from niri inherits it.
+If it's empty, set it in your session with environment.sessionVariables.SSH_AUTH_SOCK = "$XDG_RUNTIME_DIR/gcr/ssh";, or export it in config.fish.
