@@ -45,7 +45,7 @@ in
 
     # hardware information and control
     brightnessctl # screen brightness control (for user)
-    inxi # comprehensive system information tool (used by dcli script, fastfetch)
+    inxi # comprehensive system information tool (used by fastfetch)
     lm_sensors # hardware temperature monitoring (for user)
     lshw # detailed hardware information (for user)
     mesa-demos # gpu info tools (used by inxi/fastfetch for gpu info)
@@ -94,7 +94,6 @@ in
     wget # file download tool (for user)
 
     # terminal utilities and tools
-    cmatrix # matrix movie effect (for user)
     jq # json processor (used by matugen vscode color merge script; yazi json preview)
     killall # kill all instances of a program (for user)
     onefetch # git repository information display (for user)
@@ -102,7 +101,7 @@ in
     socat # socket utility (used by screenshootin script)
 
     # system utilities
-    libnotify # desktop notification support (used by emopicker9000, niri-gaming-mode, note-from-clipboard scripts)
+    libnotify # desktop notification support (used by emopicker9000, note-from-clipboard scripts)
     xwayland-satellite # xwayland support outside compositor (used by niri.nix for x11 app support)
 
     # development tools
