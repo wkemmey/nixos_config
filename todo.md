@@ -524,3 +524,125 @@ Once the setup above is complete, here is what your day-to-day workflow looks li
 It feels completely seamless, as if the tools were globally installed, but you get all the power and reproducibility of a per-project Nix environment.
 
 ---------------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Here are the three cleanest ways to avoid capturing OBS on your setup:
+1. Block OBS from Screencasts Natively in Niri (block-out-from = "screencast")
+
+Niri has a built-in window rule that tells its PipeWire screencast portal to completely hide specific windows from screen recordings—even if OBS is open on the exact same workspace you are recording.
+
+Add this to your Niri config (~/.config/niri/config.kdl):
+Code snippet
+
+window-rule {
+    match app-id=r#"^com\.obsproject\.Studio$"#
+    block-out-from "screencast"
+}
+
+    What happens: Whenever you share your screen or workspace via xdg-desktop-portal-gnome / PipeWire, Niri masks out the OBS window from the video stream. You can start, pause, and stop recordings right in front of yourself without OBS ever appearing in the saved video file.
+
+    Verification: Start a test recording with OBS visible on screen; play back the resulting file and confirm the OBS window is absent from the captured frame.
+
+2. Trigger OBS via Niri Keybinds + obs-cmd (Zero Window Switching)
+
+If you keep OBS tucked away on a dedicated workspace (say, workspace 9 or a scratch workspace) and never want to switch to it during a session, control it via OBS's built-in WebSocket server using obs-cmd (pkgs.obs-cmd):
+
+    Enable WebSockets in OBS:
+    Open OBS → Tools → WebSocket Server Settings → check Enable WebSocket server (default port 4455; disable authentication for local-only use or set a password).
+
+    Bind start/stop shortcuts in Niri (config.kdl):
+    Code snippet
+
+    binds {
+        Mod+Shift+R { spawn "obs-cmd" "recording" "toggle"; }
+        Mod+Shift+P { spawn "obs-cmd" "recording" "pause"; }
+    }
+
+    What happens: You open OBS once on a background workspace, authorize the PipeWire screen/workspace share, switch to your target workspace, and then press Mod+Shift+R whenever you are ready to start and stop—producing a clean recording from frame one with zero trimming needed.
+
+    Verification: Press your bound hotkey while on another workspace and check the Noctalia system tray icon for OBS (or run obs-cmd recording status in foot) to confirm recording toggles cleanly without switching workspaces.
+
+3. Capture a Specific Window Instead of the Entire Monitor
+
+In OBS's Screen Capture (PipeWire) source properties (when the xdg-desktop-portal picker pops up), Niri lets you choose between sharing an entire Monitor or a single Window (such as foot or a browser).
+
+    If you pick a specific window in the portal dialog, OBS only records that window—switching workspaces or bringing OBS to the foreground will never enter the recording at all. (Note: Niri's portal supports single-window and whole-output capture, rather than capturing an arbitrary workspace container by itself).
+
+Summary of Recommended Setup
+
+Combining #1 (block-out-from = "screencast") and #2 (obs-cmd keybinds in Niri) gives you the best of both worlds: you can start/stop recordings blindly from any workspace with a hotkey, and even if you do bring OBS onto your active monitor to check audio levels, Niri keeps it invisible in the recorded output.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+if i don't install it in home manager, how do i get the plugins?
++1 thought
+Good question — the short answer is: the NixOS system-level programs.obs-studio module has the exact same plugins option as the home-manager one. Both just wrap your plugin packages into OBS via pkgs.wrapOBS under the hood.
+So the plugin line is identical either way — you're only choosing where the block lives:
+plugins = with pkgs.obs-studio-plugins; [
+  wlrobs
+  obs-pipewire-audio-capture
+  obs-source-clone
+  obs-move-transition
+  obs-composite-blur
+  obs-backgroundremoval
+];
+The two options, concretely
+Option A — keep OBS in home-manager, add virtual camera to boot.nix (recommended)
+Leave modules/home/obs-studio.nix exactly as it is now (plugins work as-is). Just add the missing system bits to modules/core/boot.nix:
+boot.extraModprobeConfig = ''
+  options v4l2loopback devices=1 video_nr=1 card_label="OBS Cam" exclusive_caps=1
+'';
+# plus security.polkit.enable = true (in security.nix)
+This keeps OBS a user package and avoids any duplication.
+Option B — move OBS entirely to the system level
+Delete modules/home/obs-studio.nix, and put this in a NixOS module (e.g. modules/core/packages.nix or a small modules/core/obs-studio.nix):
+programs.obs-studio = {
+  enable = true;
+  enableVirtualCamera = true;
+  plugins = with pkgs.obs-studio-plugins; [
+    wlrobs
+    obs-pipewire-audio-capture
+    obs-source-clone
+    obs-move-transition
+    obs-composite-blur
+    obs-backgroundremoval
+  ];
+};
+Here enableVirtualCamera does exist (it's the NixOS option), and it wires up v4l2loopback + polkit for you.
+My recommendation
+Option A. The only thing Option B buys you is that enableVirtualCamera handles the modprobe + polkit lines automatically — but it drags OBS into environment.systemPackages (system-wide) as a side effect, which is redundant with your current home-manager install and against your "dotfiles/home-manager manages user apps" preference. Since boot.nix already loads v4l2loopback, Option A is a two-line addition.
+Want me to do Option A — add the extraModprobeConfig to boot.nix and security.polkit.enable = true to security.nix?
+Build · DeepSeek V4 Pro · 22.4s · 104.4 tok/s · 1.6s ttft
+you misunderstand--my preference is dotfiles and no home manager unless absolutely necessary.  there are a few things it's necessary for, like installing vscode extensions, so i thought it was necessary for obs plugins too.  but for now no changes; i'll consider changing it later
++1 thought
+Understood — thanks for clarifying. And you're right to reconsider: OBS plugins are not one of the "home-manager is necessary" cases.
+VS Code extensions genuinely require home-manager (there's no NixOS system-level way to declare them — that's a real necessity). But OBS plugins are available at the NixOS system level too, via programs.obs-studio.plugins (same wrapOBS mechanism). So OBS is a candidate to move entirely out of home-manager and into a system module — which would actually align better with your dotfiles-first preference, not worse.
+To summarize the lay of the land for whenever you revisit it:
+- Keep in home-manager: VS Code extensions (and the other genuinely user-scoped things you already have there).
+- Can move to system level cleanly: OBS (plugins + optional enableVirtualCamera in one place, no home-manager involved).
+- Dotfiles: everything app-config stays as-is.
+No changes made. When you're ready, the move is just: delete modules/home/obs-studio.nix, add a programs.obs-studio = { enable = true; plugins = [ ... ]; }; block in a NixOS module, and drop obs-studio from the modules/home/default.nix imports. Just say the word and I'll do it.
