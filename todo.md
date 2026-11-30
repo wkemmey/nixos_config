@@ -52,6 +52,11 @@ sonos
 
 
 
+Warnings about the still-hardcoded personal values (login.nix username/keyboard, git config, niri monitor outputs).
+
+
+
+
 
 is it possible to remove all the generated color files from my repo, so i don't get a bunch of changed files just by changing wallpaper?  be careful not to break the initial install--might need to run matugen hooks upon install to generate the missing color files.
 make some sensible niri bindings based around the jkli keys, and make helix use those too

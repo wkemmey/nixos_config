@@ -27,7 +27,17 @@ Tool descriptions are in [readme_shell.md](readme_shell.md). AI coding agents sh
 
 ## Installation
 
-`install.sh` is being reworked and should not be used for now. Install manually:
+`install.sh` automates the manual steps below: it asks for the hostname, username, timezone, GPU profile, and which optional features to enable, then creates `hosts/<hostname>/` (generating the hardware config), registers the host in `flake.nix`, and builds and switches. Run it on an already-installed NixOS system, from the repo root:
+
+```bash
+git clone https://github.com/wkemmey/nixos_config ~/nixos_config
+cd ~/nixos_config
+./install.sh
+```
+
+The installer sets up only the machine-specific files; it does not replace the author's personal values (see [Things to change when you fork this](#things-to-change-when-you-fork-this)). To do the same thing by hand instead, follow the steps below.
+
+### Manual installation
 
 1. Install NixOS (flakes enabled) and log in as your user. Enable flakes temporarily if needed: `export NIX_CONFIG="experimental-features = nix-command flakes"`.
 2. Clone the repo to `~/nixos_config`. The directory name matters: it is set by `nixosConfigDir` in `variables.nix`, and the `nxcd` shortcut assumes `~/nixos_config`.

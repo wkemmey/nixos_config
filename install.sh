@@ -2,494 +2,455 @@
 
 ######################################
 # Whit's NixOS Config - Installer
-# a nixos configuration for everyone
 ######################################
+#
+# Interactive helper that creates a new host (hosts/<hostname>/) and registers
+# it in flake.nix, matching the layout described in README.md and AGENTS.md.
+#
+# Run this from the repo root on an already-installed NixOS system (it does
+# not partition or format disks). The repo is normally cloned to
+# ~/nixos_config; the directory name is used for nixosConfigDir below.
 
-set -e  # Exit on error
+set -euo pipefail
 
-# Colors
+# ---- colors ---------------------------------------------------------------
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-# Print functions
+# ---- print helpers --------------------------------------------------------
 print_header() {
   echo -e "${GREEN}╔═══════════════════════════════════════════════════════════════╗${NC}"
   echo -e "${GREEN}║ ${1}${NC}"
   echo -e "${GREEN}╚═══════════════════════════════════════════════════════════════╝${NC}"
 }
 
-print_error() {
-  echo -e "${RED}✗ Error: ${1}${NC}"
+print_error()   { echo -e "${RED}✗ Error: ${1}${NC}"; }
+print_success() { echo -e "${GREEN}✓ ${1}${NC}"; }
+print_info()    { echo -e "${BLUE}ℹ ${1}${NC}"; }
+print_warn()    { echo -e "${YELLOW}⚠ ${1}${NC}"; }
+
+# prompt for a yes/no answer; returns 0 for yes, 1 for no
+ask_yes_no() {
+  local prompt="$1" default="$2" hint answer
+  if [ "$default" = "y" ]; then hint="[Y/n]"; else hint="[y/N]"; fi
+  while true; do
+    read -r -p "$prompt $hint: " answer
+    case "${answer,,}" in
+      y|yes) return 0 ;;
+      n|no)  return 1 ;;
+      "")    [ "$default" = "y" ] && return 0 || return 1 ;;
+      *)     echo "  Please answer y or n." ;;
+    esac
+  done
 }
 
-print_success() {
-  echo -e "${GREEN}✓ ${1}${NC}"
-}
-
-print_info() {
-  echo -e "${BLUE}ℹ ${1}${NC}"
-}
-
-# Welcome
+# ---- welcome --------------------------------------------------------------
 clear
 print_header "Whit's NixOS Config - Installation"
 echo ""
-echo -e "${BLUE}Welcome! This installer will set up your system with sensible defaults.${NC}"
-echo -e "${BLUE}You can customize everything later by editing your variables.nix file.${NC}"
+print_info "This creates a new machine (host) and registers it in flake.nix."
+print_info "It does NOT partition disks; run it on an already-installed NixOS."
 echo ""
-sleep 2
 
-# Verify NixOS
-print_header "System Verification"
-if [ -n "$(grep -i nixos < /etc/os-release)" ]; then
-  print_success "Running on NixOS"
-else
-  print_error "This installer requires NixOS"
+# ---- verify environment ---------------------------------------------------
+print_header "System verification"
+if ! grep -qi nixos /etc/os-release; then
+  print_error "This installer requires NixOS."
   exit 1
 fi
+print_success "Running on NixOS"
 
-# Check dependencies
-if ! command -v git &> /dev/null || ! command -v lspci &> /dev/null; then
-  print_error "Missing dependencies. Please run:"
-  echo -e "  ${GREEN}nix-shell -p git pciutils${NC}"
-  exit 1
-fi
-print_success "All dependencies found"
-echo ""
-
-# Detect installer directory name for nixosConfigDir default
-installer_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-default_nixos_config_dir=$(basename "$installer_dir")
-
-# Get hostname
-print_header "Hostname Configuration"
-echo -e "Suggested names: my-desktop, nixos-laptop, gaming-rig"
-echo ""
-
-while true; do
-  read -p "Enter hostname [nixos-desktop]: " hostname
-  hostname=${hostname:-nixos-desktop}
-
-  if [[ ! "$hostname" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$ ]]; then
-    print_error "Invalid hostname. Use only letters, numbers, and hyphens."
-    continue
+for dep in git lspci sudo nixos-version; do
+  if ! command -v "$dep" >/dev/null 2>&1; then
+    print_error "Missing dependency: $dep"
+    echo "  Install with: nix-shell -p git pciutils"
+    exit 1
   fi
-
-  break
 done
+print_success "Dependencies found"
 
-print_success "Hostname: $hostname"
+# must run from the repo root, not a subdirectory or a copy
+if [ ! -f flake.nix ] || [ ! -d hosts ] || [ ! -d modules ]; then
+  print_error "Run this from the repo root (the directory containing flake.nix)."
+  exit 1
+fi
 echo ""
 
-# Get username
-print_header "User Configuration"
-current_user=$(echo $USER)
-read -p "Enter username [$current_user]: " username
-username=${username:-$current_user}
-print_success "Username: $username"
-echo ""
-
-# Get nixos config directory name
-print_header "Repository Directory"
-echo -e "${BLUE}This should match the directory name where this config repo lives under your home folder.${NC}"
-read -p "Enter nixosConfigDir [$default_nixos_config_dir]: " nixos_config_dir
-nixos_config_dir=${nixos_config_dir:-$default_nixos_config_dir}
+# ---- repo directory name --------------------------------------------------
+# this becomes nixosConfigDir; dotbot links dotfiles from ~/<name>/dotfiles,
+# and the nxcd shortcut assumes ~/nixos_config, so the default is the current
+# directory's name (normally "nixos_config").
+print_header "Repository directory"
+repo_dir=$(basename "$PWD")
+read -r -p "Repo directory name under ~ (nixosConfigDir) [$repo_dir]: " nixos_config_dir
+nixos_config_dir=${nixos_config_dir:-$repo_dir}
 print_success "nixosConfigDir: $nixos_config_dir"
 echo ""
 
-# Get timezone
-print_header "Timezone Configuration"
-echo -e "${BLUE}Common timezones:${NC}"
-echo -e "  America/New_York (Eastern)"
-echo -e "  America/Chicago (Central)"
-echo -e "  America/Denver (Mountain)"
-echo -e "  America/Los_Angeles (Pacific)"
-echo -e "  Europe/London"
-echo -e "  Europe/Paris"
-echo -e "  Asia/Tokyo"
-echo -e "  Australia/Sydney"
+# ---- hostname -------------------------------------------------------------
+print_header "Hostname"
+while true; do
+  read -r -p "Hostname [nixos-desktop]: " hostname
+  hostname=${hostname:-nixos-desktop}
+  if [[ "$hostname" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$ ]]; then
+    break
+  fi
+  print_error "Invalid hostname. Use only letters, numbers, and hyphens."
+done
+
+if [ -d "hosts/$hostname" ]; then
+  print_error "hosts/$hostname already exists. Remove it first or choose another name."
+  exit 1
+fi
+print_success "Hostname: $hostname"
 echo ""
-echo -e "${YELLOW}Tip: Find your timezone at: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones${NC}"
+
+# ---- user -----------------------------------------------------------------
+print_header "User"
+current_user=${USER:-$(whoami)}
+read -r -p "Username [$current_user]: " username
+username=${username:-$current_user}
+read -r -p "Full name (shown on the account) [$username]: " user_full_name
+user_full_name=${user_full_name:-$username}
+print_success "User: $username ($user_full_name)"
+
+print_warn "modules/core/login.nix hardcodes passwordless-sync-users = [ \"whit\" ]"
+print_warn "and the greeter keyboard layout \"us\". If you chose a different"
+print_warn "username or layout, edit that file after installing."
 echo ""
-read -p "Enter timezone [America/New_York]: " timezone
+
+# ---- timezone and keyboard ------------------------------------------------
+print_header "Timezone and keyboard"
+read -r -p "Timezone [America/New_York]: " timezone
 timezone=${timezone:-America/New_York}
-print_success "Timezone: $timezone"
+read -r -p "Console keymap [us]: " console_key_map
+console_key_map=${console_key_map:-us}
+print_success "Timezone: $timezone, keymap: $console_key_map"
 echo ""
 
-# Get keyboard layout
-print_header "Keyboard Configuration"
-echo -e "${BLUE}Common keyboard layouts:${NC}"
-echo -e "  us (US English)"
-echo -e "  uk (UK English)"
-echo -e "  de (German)"
-echo -e "  fr (French)"
-echo -e "  es (Spanish)"
-echo -e "  it (Italian)"
-echo -e "  jp (Japanese)"
-echo -e "  ru (Russian)"
-echo ""
-read -p "Enter keyboard layout [us]: " keyboard
-keyboard=${keyboard:-us}
-print_success "Keyboard layout: $keyboard"
-echo ""
+# ---- gpu profile ----------------------------------------------------------
+print_header "GPU profile"
+profile=""
+gpu_lines=$(lspci -nn 2>/dev/null | grep -Ei '\[03[0-9a-f]{2}\]' || true)
 
-# Detect GPU
-print_header "Hardware Detection"
-DETECTED_PROFILE=""
+has_vm=false; has_nvidia=false; has_intel=false; has_amd=false
+if [ -n "$gpu_lines" ]; then
+  echo "$gpu_lines" | grep -Eiq 'virtio|vmware|qemu|virtualbox' && has_vm=true
+  echo "$gpu_lines" | grep -Eiq 'nvidia' && has_nvidia=true
+  echo "$gpu_lines" | grep -Eiq 'intel' && has_intel=true
+  echo "$gpu_lines" | grep -Eiq 'amd|ati|radeon' && has_amd=true
+fi
 
-has_nvidia=false
-has_intel=false
-has_amd=false
-has_vm=false
+if $has_vm; then
+  profile="vm"
+elif $has_nvidia && $has_intel; then
+  profile="nvidia-laptop"
+elif $has_nvidia; then
+  profile="nvidia"
+elif $has_amd; then
+  profile="amd"
+elif $has_intel; then
+  profile="intel"
+fi
 
-if lspci | grep -qi 'vga\|3d'; then
-  while read -r line; do
-    if echo "$line" | grep -qi 'nvidia'; then
-      has_nvidia=true
-    elif echo "$line" | grep -qi 'amd'; then
-      has_amd=true
-    elif echo "$line" | grep -qi 'intel'; then
-      has_intel=true
-    elif echo "$line" | grep -qi 'virtio\|vmware'; then
-      has_vm=true
-    fi
-  done < <(lspci | grep -i 'vga\|3d')
-
-  if $has_vm; then
-    DETECTED_PROFILE="vm"
-  elif $has_nvidia && $has_intel; then
-    DETECTED_PROFILE="nvidia-laptop"
-  elif $has_nvidia; then
-    DETECTED_PROFILE="nvidia"
-  elif $has_amd; then
-    DETECTED_PROFILE="amd"
-  elif $has_intel; then
-    DETECTED_PROFILE="intel"
+if [ -n "$profile" ]; then
+  print_success "Detected GPU profile: $profile"
+  if ! ask_yes_no "Is this correct?" "y"; then
+    profile=""
   fi
 fi
 
-if [ -z "$DETECTED_PROFILE" ]; then
-  echo -e "${YELLOW}Could not detect GPU automatically${NC}"
-  echo "Available profiles: nvidia, nvidia-laptop, amd, intel, vm"
-  read -p "Enter GPU profile [amd]: " profile
-  profile=${profile:-amd}
-else
-  echo -e "Detected GPU: ${GREEN}$DETECTED_PROFILE${NC}"
-  read -p "Is this correct? [Y/n]: " confirm
-  if [[ $confirm =~ ^[Nn]$ ]]; then
-    echo "Available profiles: nvidia, nvidia-laptop, amd, intel, vm"
-    read -p "Enter GPU profile: " profile
-  else
-    profile=$DETECTED_PROFILE
-  fi
+if [ -z "$profile" ]; then
+  echo "Available profiles: amd, intel, nvidia, nvidia-laptop, vm"
+  while true; do
+    read -r -p "GPU profile [amd]: " profile
+    profile=${profile:-amd}
+    case "$profile" in
+      amd|intel|nvidia|nvidia-laptop|vm) break ;;
+      *) print_error "Choose one of: amd, intel, nvidia, nvidia-laptop, vm" ;;
+    esac
+  done
 fi
 
-print_success "GPU Profile: $profile"
+intel_id="PCI:0:2:0"
+nvidia_id="PCI:1:0:0"
+if [ "$profile" = "nvidia-laptop" ]; then
+  print_info "PRIME offload needs both GPU bus IDs. Here are your graphics devices:"
+  echo ""
+  lspci | grep -Ei 'vga|3d|display' || true
+  echo ""
+  print_info "Use the address in the first column, in PCI form:"
+  print_info "  e.g. 00:02.0 -> PCI:0:2:0  (drop leading zeros, prefix PCI:)"
+  echo ""
+  read -r -p "Intel GPU bus ID [PCI:0:2:0]: " intel_id
+  intel_id=${intel_id:-PCI:0:2:0}
+  read -r -p "Nvidia GPU bus ID [PCI:1:0:0]: " nvidia_id
+  nvidia_id=${nvidia_id:-PCI:1:0:0}
+fi
+
+if [ "$profile" = "nvidia" ]; then
+  print_warn "drivers.nvidia.open defaults to true (Turing / RTX 20xx and newer)."
+  print_warn "For Pascal (GTX 10xx) or older, set drivers.nvidia.open = false in your host."
+fi
+
+print_success "GPU profile: $profile"
 echo ""
 
-# Configuration summary
-print_header "Configuration Summary"
+# ---- state version --------------------------------------------------------
+print_header "stateVersion"
+detected_release=$(nixos-version | cut -d. -f1,2)
+read -r -p "stateVersion (release first installed with) [$detected_release]: " state_version
+state_version=${state_version:-$detected_release}
+print_warn "stateVersion must never change after install; it is not the running version."
+print_success "stateVersion: $state_version"
+echo ""
+
+# ---- optional features ----------------------------------------------------
+print_header "Optional features"
+print_info "Answer y to enable now; flip these later in hosts/$hostname/variables.nix."
+
+enable_vpn="false"; enable_print="false"; enable_print_maintenance="false"
+enable_gaming="false"; enable_syncthing="false"; enable_nfs="false"
+enable_virtualisation="false"
+
+if ask_yes_no "NordVPN over WireGuard (enableVPN)?" "n"; then enable_vpn="true"; fi
+if ask_yes_no "Printing and scanning, CUPS (enablePrint)?" "n"; then
+  enable_print="true"
+  if ask_yes_no "Weekly print-head test page (enablePrintMaintenance)?" "n"; then
+    enable_print_maintenance="true"
+  fi
+fi
+if ask_yes_no "Gaming: Steam, Heroic, Lutris, gamescope (enableGamingSupport)?" "n"; then
+  enable_gaming="true"
+fi
+if ask_yes_no "Syncthing file sync (enableSyncthing)?" "n"; then enable_syncthing="true"; fi
+if ask_yes_no "NFS server (enableNFS)?" "n"; then enable_nfs="true"; fi
+if ask_yes_no "Virtualisation: Docker, libvirt, virt-manager (enableVirtualisation)?" "n"; then
+  enable_virtualisation="true"
+fi
+echo ""
+
+# ---- optional paths -------------------------------------------------------
+print_header "Optional paths"
+vpn_config_dir=""
+if [ "$enable_vpn" = "true" ]; then
+  print_info "The VPN key lives outside the repo; see the VPN section of README.md."
+  read -r -p "Directory holding nordlynx.key [$vpn_config_dir]: " vpn_config_dir
+fi
+
+read -r -p "Monitor resolution for wallpapers [3840x2160]: " monitor_resolution
+monitor_resolution=${monitor_resolution:-3840x2160}
+
+print_info "wallpaperDirectory: a folder of wallpapers, with subfolders named by"
+print_info "resolution. Leave empty to use the repo's default wallpapers."
+read -r -p "Wallpaper root directory []: " wallpaper_dir
+
+print_info "obsidianVaultDir: an Obsidian vault to git-back up every 30 minutes."
+print_info "Leave empty to disable the timer (only enable on one machine per vault)."
+read -r -p "Obsidian vault path []: " obsidian_vault_dir
+echo ""
+
+# ---- summary --------------------------------------------------------------
+print_header "Configuration summary"
 echo -e "  Hostname:      ${GREEN}$hostname${NC}"
-echo -e "  Username:      ${GREEN}$username${NC}"
-echo -e "  Repo Dir:      ${GREEN}$nixos_config_dir${NC}"
+echo -e "  Username:      ${GREEN}$username${NC} ($user_full_name)"
+echo -e "  Repo dir:      ${GREEN}$nixos_config_dir${NC}"
 echo -e "  Timezone:      ${GREEN}$timezone${NC}"
-echo -e "  Keyboard:      ${GREEN}$keyboard${NC}"
-echo -e "  GPU Profile:   ${GREEN}$profile${NC}"
+echo -e "  Keymap:        ${GREEN}$console_key_map${NC}"
+echo -e "  GPU profile:   ${GREEN}$profile${NC}"
+[ "$profile" = "nvidia-laptop" ] && echo -e "  Bus IDs:       ${GREEN}$intel_id / $nvidia_id${NC}"
+echo -e "  stateVersion:  ${GREEN}$state_version${NC}"
 echo ""
-echo -e "${BLUE}Default Settings (you can change these later):${NC}"
-echo -e "  Browser:       firefox"
-echo -e "  Terminal:      foot"
-echo -e "  Shell:         fish"
-echo -e "  Bar:           noctalia"
-echo -e "  Window Mgrs:   Niri"
+echo -e "  enableVPN:             ${BLUE}$enable_vpn${NC}"
+echo -e "  enablePrint:           ${BLUE}$enable_print${NC}"
+echo -e "  enablePrintMaintenance:${BLUE}$enable_print_maintenance${NC}"
+echo -e "  enableGamingSupport:   ${BLUE}$enable_gaming${NC}"
+echo -e "  enableSyncthing:       ${BLUE}$enable_syncthing${NC}"
+echo -e "  enableNFS:             ${BLUE}$enable_nfs${NC}"
+echo -e "  enableVirtualisation:  ${BLUE}$enable_virtualisation${NC}"
 echo ""
 
-read -p "Continue with installation? [Y/n]: " proceed
-if [[ $proceed =~ ^[Nn]$ ]]; then
-  echo "Installation cancelled"
+if ! ask_yes_no "Create this host?" "y"; then
+  echo "Cancelled."
   exit 0
 fi
 
-# Generate hardware config
-print_header "Generating Hardware Configuration"
-sudo nixos-generate-config --show-hardware-config > /tmp/hardware.nix
-print_success "Hardware configuration generated"
-echo ""
-
-# Create host directory
-print_header "Creating Host Configuration"
+# ---- generate host files --------------------------------------------------
+print_header "Generating host configuration"
 mkdir -p "hosts/$hostname"
 
-# note: host files are created below, no template copy needed
+# hardware config (filesystems, swap, kernel modules) from the running system
+print_info "Running nixos-generate-config (needs sudo)..."
+sudo nixos-generate-config --show-hardware-config > "hosts/$hostname/hardware.nix"
+print_success "Generated hardware.nix"
 
-# Copy hardware config
-mv /tmp/hardware.nix "hosts/$hostname/hardware.nix"
-
-# Create variables.nix
-# stateVersion = the release this machine is first installed with; never change it later
-state_version=$(nixos-version --release)
 cat > "hosts/$hostname/variables.nix" << EOF
 {
-  # Git Configuration
-  gitUsername = "$username";
-  gitEmail = "$username@$hostname";
+  # the name of this repo; should be in /home/${username}/
+  nixosConfigDir = "${nixos_config_dir}";
 
-  # System Configuration
-  timeZone = "$timezone";
-  nixosConfigDir = "$nixos_config_dir";
-  stateVersion = "$state_version"; # NEVER change after install
+  # user info
+  userFullName = "${user_full_name}";
 
-  # Monitor Settings (update after installation for your displays)
-  extraMonitorSettings = ''
-    monitor=,preferred,auto,1
-  '';
+  # monitor resolution is used for wallpaper selection
+  monitorResolution = "${monitor_resolution}";
 
-  # Waybar Settings
-  clock24h = false;
+  # preferred wallpaper root; if this directory is missing or "", default wallpapers are used
+  wallpaperDirectory = "${wallpaper_dir}";
 
-  # Default Applications
-  defaultBrowser = "firefox";
-  defaultTerminal = "foot";
-  keyboardLayout = "$keyboard";
-  consoleKeyMap = "$keyboard";
+  # nordvpn configuration files (contain sensitive info; do not commit to git)
+  vpnConfigDirectory = "${vpn_config_dir}";
 
-  # For Nvidia Prime support (update if using nvidia-laptop profile)
-  # Run 'lspci | grep VGA' to find your actual GPU IDs
-  intelID = "PCI:0:2:0";
-  nvidiaID = "PCI:1:0:0";
+  # for nvidia prime support (update if using nvidia-laptop profile; unused otherwise)
+  # run 'lspci | grep VGA' to find your actual gpu ids
+  intelID = "${intel_id}";
+  nvidiaID = "${nvidia_id}";
 
-  # Core Features
-  enableNFS = false;
-  enablePrint = false;
-  enableThunar = true;
+  # system configuration
+  timeZone = "${timezone}";
+  consoleKeyMap = "${console_key_map}";
 
-  # Optional Features (disabled for faster initial install)
-  # You can enable these later by setting to true and rebuilding
-  enableGamingSupport = false;       # Gaming controllers, gamescope, protonup-qt
-  enableSyncthing = false;           # Syncthing file synchronization
-  enableCommunicationApps = false;   # Discord, Teams, Zoom, Telegram
-  enableProductivityApps = false;    # Obsidian, QuickEmu
-  enableAiCodeEditors = false;       # Claude-code, gemini-cli, cursor
+  # default applications
+  defaultShell = "fish"; # currently unused; the shell is hardcoded to fish in user.nix
 
-  # Shell Choice
-  defaultShell = "fish";
+  # obsidian vault git backup (systemd timer in modules/core/obsidian.nix)
+  # set to the absolute path of the vault to back up to GitHub; leave empty to
+  # disable the timer. run on only ONE machine that holds the vault.
+  obsidianVaultDir = "${obsidian_vault_dir}";
 
-  # Startup Applications
-  startupApps = [];
+  # optional features
+  enableVPN = ${enable_vpn};               # nordvpn via wireguard; requires nordvpn subscription
+  enableNFS = ${enable_nfs};
+  enablePrint = ${enable_print};
+  enableGamingSupport = ${enable_gaming};  # gaming controllers, gamescope, protonup-qt
+  enableSyncthing = ${enable_syncthing};   # syncthing file synchronization
+  enableVirtualisation = ${enable_virtualisation}; # docker, libvirtd, virt-manager
+  enablePrintMaintenance = ${enable_print_maintenance}; # weekly print test page (keep heads from drying)
+
+  # release this machine was first installed with; NEVER change it after install
+  # (it is not the nixos version in use). used for system.stateVersion and
+  # home.stateVersion.
+  stateVersion = "${state_version}";
 }
 EOF
+print_success "Generated variables.nix"
 
-print_success "Host configuration created"
-echo ""
-
-# Create Hyprland host-specific configuration files
-print_header "Creating Window Manager Host Configurations"
-mkdir -p "modules/home/hyprland/hosts/$hostname"
-
-# Create binds.nix for Hyprland
-cat > "modules/home/hyprland/hosts/$hostname/binds.nix" << 'EOF'
-{host, ...}: let
-  inherit
-    (import ../../../../hosts/${host}/variables.nix)
-    browser
-    terminal
-    ;
-in {
-  # Host-specific binds for $HOSTNAME
-  # These will be merged with the default binds
-  bind = [
-    # Add host-specific keybinds here
+cat > "hosts/$hostname/default.nix" << 'EOF'
+{ ... }:
+{
+  imports = [
+    ./hardware.nix
+    ./host-packages.nix
   ];
 
-  bindm = [
-    # Add host-specific mouse binds here
+  # add host-specific kernel parameters or boot settings here, for example:
+  # boot.kernelParams = [ "loglevel=4" ];
+}
+EOF
+print_success "Generated default.nix"
+
+cat > "hosts/$hostname/host-packages.nix" << 'EOF'
+{ pkgs, ... }:
+{
+  environment.systemPackages = with pkgs; [
+    # add host-specific packages here
   ];
 }
 EOF
+print_success "Generated host-packages.nix"
 
-# Replace $HOSTNAME placeholder with actual hostname
-sed -i "s/\$HOSTNAME/$hostname/g" "modules/home/hyprland/hosts/$hostname/binds.nix"
-
-# Create windowrules.nix for Hyprland
-cat > "modules/home/hyprland/hosts/$hostname/windowrules.nix" << 'EOF'
-{host, ...}: let
-  inherit
-    (import ../../../../hosts/${host}/variables.nix)
-    extraMonitorSettings
-    ;
-in {
-  # Host-specific window rules for $HOSTNAME
-  # These will be merged with the default window rules
-  windowrule = [
-    # Add host-specific window rules here
-  ];
-}
-EOF
-
-# Replace $HOSTNAME placeholder with actual hostname
-sed -i "s/\$HOSTNAME/$hostname/g" "modules/home/hyprland/hosts/$hostname/windowrules.nix"
-
-print_success "Hyprland configurations created"
-
-# Create Niri host-specific configuration files
-mkdir -p "modules/home/niri/hosts/$hostname"
-
-# Create keybinds.nix for Niri
-cat > "modules/home/niri/hosts/$hostname/keybinds.nix" << 'EOF'
-{ host, ... }:
-''
-  // Host-specific keybinds for $HOSTNAME
-  // Add your custom keybinds here
-
-  // Example:
-  // binds {
-  //   Mod+Shift+B { spawn "zen"; }
-  // }
-''
-EOF
-
-sed -i "s/\$HOSTNAME/$hostname/g" "modules/home/niri/hosts/$hostname/keybinds.nix"
-
-# Create outputs.nix for Niri
-cat > "modules/home/niri/hosts/$hostname/outputs.nix" << 'EOF'
-{ host, ... }:
-''
-  // Host-specific output configuration for $HOSTNAME
-  // Configure your monitors here
-
-  output "eDP-1" {
-    mode "1920x1080@60.000"
-    scale 1.0
-    position x=0 y=0
-  }
-
-  // Add more outputs as needed
-  // output "HDMI-A-1" {
-  //   mode "2560x1440@144.000"
-  //   scale 1.0
-  //   position x=1920 y=0
-  // }
-''
-EOF
-
-sed -i "s/\$HOSTNAME/$hostname/g" "modules/home/niri/hosts/$hostname/outputs.nix"
-
-# Create windowrules.nix for Niri
-cat > "modules/home/niri/hosts/$hostname/windowrules.nix" << 'EOF'
-{ host, ... }:
-''
-  // Host-specific window rules for $HOSTNAME
-  // Add your custom window rules here
-
-  // Example:
-  // window-rule {
-  //   match app-id="^firefox$"
-  //   default-column-width { proportion 0.5; }
-  // }
-''
-EOF
-
-sed -i "s/\$HOSTNAME/$hostname/g" "modules/home/niri/hosts/$hostname/windowrules.nix"
-
-print_success "Niri configurations created"
-echo ""
-
-# Add new host files to git so flake can see them
-git add hosts/"$hostname"/ modules/home/hyprland/hosts/"$hostname"/ modules/home/niri/hosts/"$hostname"/ 2>/dev/null || true
-
-# Update flake.nix
-print_header "Updating Flake Configuration"
-
-if grep -q "\"$hostname\"" flake.nix; then
-  print_info "Host already exists in flake.nix"
+# ---- register in flake.nix ------------------------------------------------
+print_header "Registering host in flake.nix"
+if grep -qE "^[[:space:]]*${hostname} = mkHost" flake.nix; then
+  print_info "$hostname already exists in flake.nix; skipping."
 else
-  # Add host to flake.nix after nixosConfigurations = {
-  # Use awk to insert at the right location
-  awk -v hostname="$hostname" -v profile="$profile" -v username="$username" '
+  if ! awk -v host="$hostname" -v prof="$profile" -v user="$username" '
     /nixosConfigurations = {$/ {
       print
-      print "        " hostname " = mkHost {"
-      print "          hostname = \"" hostname "\";"
-      print "          profile = \"" profile "\";"
-      print "          username = \"" username "\";"
+      print "        " host " = mkHost {"
+      print "          hostname = \"" host "\";"
+      print "          profile = \"" prof "\";"
+      print "          username = \"" user "\";"
       print "        };"
       print ""
       next
     }
     { print }
-  ' flake.nix > flake.nix.tmp && mv flake.nix.tmp flake.nix
-
+  ' flake.nix > flake.nix.tmp; then
+    rm -f flake.nix.tmp
+    print_error "Failed to update flake.nix"
+    exit 1
+  fi
+  mv flake.nix.tmp flake.nix
   print_success "Added $hostname to flake.nix"
-
-  # Add updated flake.nix to git
-  git add flake.nix 2>/dev/null || true
 fi
 echo ""
 
-# Validate flake
-print_header "Validating Configuration"
-export NIX_CONFIG="experimental-features = nix-command flakes"
-if nix flake metadata --no-write-lock-file . >/dev/null 2>&1; then
-  print_success "Flake syntax is valid"
+# ---- make the new files visible to the flake ------------------------------
+if [ -d .git ]; then
+  git add hosts/"$hostname" flake.nix 2>/dev/null || true
+  print_success "Staged new host files (not committed)"
 else
-  print_error "Flake validation failed - please check configuration"
+  print_warn "No .git directory found; the flake may not see untracked files."
+  print_warn "Run 'git init && git add .' before building if evaluation fails."
+fi
+echo ""
+
+# ---- validate -------------------------------------------------------------
+print_header "Validating configuration"
+export NIX_CONFIG="experimental-features = nix-command flakes"
+print_info "Evaluating the new host (downloads flake inputs on first run)..."
+if ! nix eval --raw ".#nixosConfigurations.$hostname.config.system.build.toplevel.drvPath" >/dev/null 2>&1; then
+  print_error "Evaluation failed."
+  print_info "Check hosts/$hostname/ and flake.nix, then re-run:"
+  echo "  nix eval .#nixosConfigurations.$hostname.config.system.build.toplevel.drvPath"
   exit 1
 fi
+print_success "Configuration evaluates"
 echo ""
 
-# Build configuration
-print_header "Building System Configuration"
-echo -e "${YELLOW}This will take 10-20 minutes depending on your hardware...${NC}"
+# ---- build and switch -----------------------------------------------------
+print_header "Building system configuration"
+echo -e "${YELLOW}This downloads and builds packages and can take 10-20 minutes.${NC}"
 echo ""
 
-read -p "Ready to build? [Y/n]: " build_confirm
-if [[ $build_confirm =~ ^[Nn]$ ]]; then
+if ! ask_yes_no "Build and switch now?" "y"; then
   echo ""
-  print_info "You can build manually later with:"
-  echo -e "  ${GREEN}sudo nixos-rebuild switch --flake ~/$nixos_config_dir#$hostname${NC}"
+  print_info "Build manually later with:"
+  echo -e "  ${GREEN}cd ~/$nixos_config_dir && sudo nixos-rebuild switch --flake .#$hostname${NC}"
   exit 0
 fi
 
-export NIX_CONFIG="experimental-features = nix-command flakes"
+if sudo env NIX_CONFIG="experimental-features = nix-command flakes" \
+  nixos-rebuild switch --flake .#"$hostname"; then
+  echo ""
+  print_header "Installation successful"
+  print_success "System installed and switched to $hostname"
+  echo ""
+  print_info "What's next:"
+  echo -e "  1. Config lives in: ${GREEN}hosts/$hostname/${NC}"
+  echo -e "  2. Edit personal values: ${GREEN}modules/core/login.nix${NC} (username, keyboard),"
+  echo -e "     ${GREEN}dotfiles/.config/git/config${NC} (name, email), and the monitor"
+  echo -e "     outputs in ${GREEN}dotfiles/.config/niri/config.kdl${NC}."
+  echo -e "  3. Rebuild after changes with: ${GREEN}nxr${NC} (or sudo nixos-rebuild switch --flake .#$hostname)"
+  echo ""
 
-if sudo nixos-rebuild switch --flake .#"$hostname"; then
-  echo ""
-  print_header "Installation Successful!"
-  echo ""
-  print_success "System has been installed!"
-  echo ""
-  echo -e "${BLUE}What's next:${NC}"
-  echo -e "  1. Your configuration is in: ${GREEN}~/$nixos_config_dir/hosts/$hostname/${NC}"
-  echo -e "  2. Available profiles: amd, intel, nvidia, nvidia-laptop, vm"
-  echo -e "  3. Customize: ${GREEN}~/$nixos_config_dir/hosts/$hostname/variables.nix${NC}"
-  echo -e "  4. Rebuild: ${GREEN}sudo nixos-rebuild switch --flake ~/$nixos_config_dir#$hostname${NC}"
-  echo ""
-  echo -e "${YELLOW}Tip: Update your monitor settings in variables.nix for optimal display${NC}"
-  echo ""
-  echo -e "${GREEN}╔═══════════════════════════════════════════════════════════════╗${NC}"
-  echo -e "${GREEN}║${NC} ${YELLOW}IMPORTANT: A system restart is required to complete setup${NC}     ${GREEN}║${NC}"
-  echo -e "${GREEN}╚═══════════════════════════════════════════════════════════════╝${NC}"
-  echo ""
-  read -p "Would you like to restart now? [Y/n]: " restart_confirm
-  if [[ ! $restart_confirm =~ ^[Nn]$ ]]; then
-    echo ""
-    print_info "Restarting system in 5 seconds... (Ctrl+C to cancel)"
+  if ask_yes_no "Restart now?" "y"; then
+    print_info "Restarting in 5 seconds... (Ctrl+C to cancel)"
     sleep 5
     sudo reboot
   else
-    echo ""
-    print_info "Please restart your system when ready to complete the installation"
-    echo -e "  Run: ${GREEN}sudo reboot${NC}"
+    print_info "Restart when ready to complete setup:"
+    echo -e "  ${GREEN}sudo reboot${NC}"
   fi
-  echo ""
 else
   echo ""
   print_error "Build failed"
   echo ""
-  echo -e "${YELLOW}To retry manually:${NC}"
+  print_info "To retry manually:"
   echo -e "  ${GREEN}cd ~/$nixos_config_dir${NC}"
   echo -e "  ${GREEN}sudo nixos-rebuild switch --flake .#$hostname${NC}"
   exit 1

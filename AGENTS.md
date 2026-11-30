@@ -38,7 +38,7 @@ modules/home/             home-manager modules (imported via modules/core/user.n
 modules/home/scripts/     custom shell scripts built with writeShellScriptBin
 dotfiles/                 user config files, symlinked into ~ by dotbot (see "Dotfiles")
 templates/                devenv templates (python, rails, ruby, rust) copied into new projects
-install.sh                interactive installer (STALE, see "Known stale or unfinished items")
+install.sh                interactive installer; creates hosts/<hostname>/ and registers it in flake.nix
 STYLE_GUIDE.md            Nix style rules
 readme_shell.md           reference list of installed CLI/TUI tools
 todo.md                   the user's scratch notes
@@ -205,7 +205,6 @@ User-run commands (fish abbreviations in `dotfiles/.config/fish/config.fish`): `
 
 Do not treat these as the source of truth; ask the user before relying on them.
 
-- `install.sh` is out of date: it writes Hyprland host files and a `variables.nix` with options that no longer exist (`gitUsername`, `extraMonitorSettings`, `enableAiCodeEditors`, and others) and omits ones that are required. Host setup is currently manual (see "Common tasks"). The user plans to rewrite it.
 - `todo.md` is a personal scratch file, partly stale.
 - `LICENSE` and `LICENSE.md` are both from the upstream ZaneyOS project; the repo is derived from ZaneyOS and Black Don's config.
 - `modules/home/webapp.nix`, `modules/core/login.nix`, `modules/core/print-test.nix`, `dotfiles/.config/git/config`, and the matugen Obsidian path contain the author's personal values (apps, username, printer, email).
