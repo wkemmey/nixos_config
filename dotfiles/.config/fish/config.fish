@@ -82,8 +82,9 @@ abbr -a cat bat
 abbr -a man batman
 abbr -a oc opencode
 
-# suppress harmless wayland warnings from electron apps (vs code, etc)
+# suppress harmless wayland/gtk warnings from gui apps (vs code, gnome-text-editor, etc)
 abbr -a code "code 2>/dev/null"
+abbr -a edit "gnome-text-editor 2>/dev/null"
 
 # directory navigation shortcuts
 abbr -a .. "cd .."
