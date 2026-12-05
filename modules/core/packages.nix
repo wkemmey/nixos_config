@@ -107,6 +107,7 @@ in
     # system utilities
     libnotify # desktop notification support (used by emopicker + dictate scripts)
     xwayland-satellite # xwayland support outside compositor (used by niri.nix for x11 app support)
+    smartmontools # smartctl for manual disk health checks (smartd daemon is in services.nix)
 
     # development tools
     gum # shell script styling and prompts (for user)
