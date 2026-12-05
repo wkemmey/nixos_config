@@ -115,7 +115,7 @@ in
     unstable.opencode # terminal ai coding agent (unstable)
 
     # development environment tools
-    devenv # declarative development environments (for user)
+    unstable.devenv # declarative development environments (for user)
 
     # nix language tools
     nixfmt # nix code formatter (for user)

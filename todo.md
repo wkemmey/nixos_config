@@ -646,3 +646,17 @@ To summarize the lay of the land for whenever you revisit it:
 - Can move to system level cleanly: OBS (plugins + optional enableVirtualCamera in one place, no home-manager involved).
 - Dotfiles: everything app-config stays as-is.
 No changes made. When you're ready, the move is just: delete modules/home/obs-studio.nix, add a programs.obs-studio = { enable = true; plugins = [ ... ]; }; block in a NixOS module, and drop obs-studio from the modules/home/default.nix imports. Just say the word and I'll do it.
+
+
+
+
+different proton than the default
+
+hotkeys hjkl vs ijkl
+
+kdenlive
+
+noctalia cheatsheet plugin
+
+herdr
+
