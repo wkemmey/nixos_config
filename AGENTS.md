@@ -111,7 +111,7 @@ The user manages application config as plain files in `dotfiles/`, **not** throu
 - Because they are symlinks into the repo, edits to a linked file take effect immediately without a rebuild (niri reloads its config automatically; validate with `niri validate`).
 - To **add a new dotfile**: put it under `dotfiles/` and add a line to `install.conf.yaml`. To (re)apply links: `sudo systemctl restart dotbot-link`.
 - dotbot runs with `clean: ['~']`, which removes dead symlinks in `$HOME`.
-- Home-manager is used sparingly: `direnv`, `virt-manager`, VS Code extensions (`vscode.nix`), OBS, the web app desktop entries (`webapp.nix`, Chrome `--app` windows), yazi plugins, the scripts, and a `matugen` activation step. Home-manager's `backupFileExtension` is `backup`.
+- Home-manager is used sparingly: `direnv`, `virt-manager`, VS Code extensions (`vscode.nix`), the web app desktop entries (`webapp.nix`, Chrome `--app` windows), yazi plugins, the scripts, and a `matugen` activation step. Home-manager's `backupFileExtension` is `backup`.
 - Git config is a dotfile (`dotfiles/.config/git/config`), as are fish, foot, niri, helix, yazi, lazygit, starship, btop, bat, cava, and others. Fish abbreviations live in `dotfiles/.config/fish/config.fish`.
 - Packages that dotfiles depend on are listed under "packages for dotfiles-managed configs" in `modules/core/packages.nix`.
 
@@ -137,7 +137,7 @@ The Obsidian output path in `matugen/config.toml` is hardcoded to `~/obsidian/wh
 
 | file | purpose |
 | --- | --- |
-| `boot.nix` | systemd-boot (20 generations), zen kernel, plymouth, v4l2loopback |
+| `boot.nix` | systemd-boot (20 generations), zen kernel, plymouth |
 | `dotbot.nix` | dotfile linking (above) |
 | `fonts.nix` | fonts (JetBrains Mono as monospace default, nerd fonts, emoji) |
 | `gaming.nix`, `syncthing.nix`, `virtualisation.nix`, `nfs.nix`, `printing.nix` | gated by `variables.nix` flags |
@@ -146,6 +146,7 @@ The Obsidian output path in `matugen/config.toml` is hardcoded to `~/obsidian/wh
 | `network.nix` | NetworkManager, firewall (`checkReversePath = "loose"` for WireGuard, Dropbox ports) |
 | `niri.nix` | enables niri, portal config |
 | `obsidian.nix` | vault git backup timer |
+| `obs.nix` | OBS Studio with plugins (system-level `programs.obs-studio`) |
 | `packages.nix` | system packages and `programs.*` (git, firefox, starship, localsend, 1password) |
 | `print-test.nix` | weekly print-head maintenance (needs `print-test-page.ps`) |
 | `security.nix` | polkit rule: members of `users` can reboot/power off without a password |

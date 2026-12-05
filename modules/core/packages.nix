@@ -76,7 +76,6 @@ in
     mpv # versatile video player (for user)
     pavucontrol # audio level and device control (for user)
     playerctl # media player control through scripts (for user)
-    v4l-utils # video4linux utilities (dependency for obs virtual camera)
 
     # media applications
     picard # music metadata editor and cover art downloader (for user)
