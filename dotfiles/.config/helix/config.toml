@@ -35,3 +35,85 @@ space.w = ":w"
 space.q = ":q"
 # save and quit
 space.x = ":wq"
+
+# ijkl movement (i up, j left, k down, l right); h inserts, H inserts at line start
+i = "move_visual_line_up"
+j = "move_char_left"
+k = "move_visual_line_down"
+l = "move_char_right"
+h = "insert_mode"
+H = "insert_at_line_start"
+I = "no_op"
+
+# goto mode: gj/gl line start/end, gk/gi textual line down/up, gh implementation
+[keys.normal.g]
+j = "goto_line_start"
+l = "goto_line_end"
+k = "move_line_down"
+i = "move_line_up"
+h = "goto_implementation"
+
+# window mode (ctrl-w)
+[keys.normal.C-w]
+j = "jump_view_left"
+C-j = "jump_view_left"
+k = "jump_view_down"
+C-k = "jump_view_down"
+i = "jump_view_up"
+h = "no_op"
+C-h = "no_op"
+J = "swap_view_left"
+K = "swap_view_down"
+I = "swap_view_up"
+H = "no_op"
+
+# view mode (z, Z): k scrolls down, i scrolls up
+[keys.normal.z]
+k = "scroll_down"
+i = "scroll_up"
+j = "no_op"
+
+[keys.normal.Z]
+k = "scroll_down"
+i = "scroll_up"
+j = "no_op"
+
+# select mode: same layout with extending movements
+[keys.select]
+i = "extend_visual_line_up"
+j = "extend_char_left"
+k = "extend_visual_line_down"
+l = "extend_char_right"
+h = "insert_mode"
+H = "insert_at_line_start"
+I = "no_op"
+
+[keys.select.g]
+j = "goto_line_start"
+l = "goto_line_end"
+k = "extend_line_down"
+i = "extend_line_up"
+h = "goto_implementation"
+
+[keys.select.C-w]
+j = "jump_view_left"
+C-j = "jump_view_left"
+k = "jump_view_down"
+C-k = "jump_view_down"
+i = "jump_view_up"
+h = "no_op"
+C-h = "no_op"
+J = "swap_view_left"
+K = "swap_view_down"
+I = "swap_view_up"
+H = "no_op"
+
+[keys.select.z]
+k = "scroll_down"
+i = "scroll_up"
+j = "no_op"
+
+[keys.select.Z]
+k = "scroll_down"
+i = "scroll_up"
+j = "no_op"

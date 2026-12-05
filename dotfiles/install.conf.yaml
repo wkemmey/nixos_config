@@ -19,6 +19,7 @@
     ~/.config/fish/config.fish: .config/fish/config.fish
     ~/.config/foot/foot.ini: .config/foot/foot.ini
     ~/.config/lazygit/config.yml: .config/lazygit/config.yml
+    ~/.config/lesskey: .config/lesskey
     ~/.config/git/config: .config/git/config
     ~/.config/niri/config.kdl: .config/niri/config.kdl
     ~/.config/gtk-3.0/settings.ini: .config/gtk-3.0/settings.ini

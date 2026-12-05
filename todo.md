@@ -652,8 +652,6 @@ No changes made. When you're ready, the move is just: delete modules/home/obs-st
 
 different proton than the default
 
-hotkeys hjkl vs ijkl
-
 kdenlive
 
 noctalia cheatsheet plugin

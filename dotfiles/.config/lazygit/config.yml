@@ -19,3 +19,26 @@ notARepository: skip
 promptToReturnFromSubprocess: false
 update:
   method: never
+keybinding:
+  universal:
+    prevItem: [<up>, i]
+    nextItem: [<down>, k]
+    prevBlock: [<left>, j, <backtab>]
+    nextBlock: [<right>, l, <tab>]
+    scrollLeft: J
+    scrollRight: L
+    scrollUpMain: [<pgup>, I, <ctrl+u>]
+    scrollDownMain: [<pgdown>, K, <ctrl+d>]
+  main:
+    prevHunk: [<left>, j]
+    nextHunk: [<right>, l]
+  files:
+    ignoreFile: h
+  branches:
+    viewGitFlowOptions: h
+  commits:
+    startInteractiveRebase: h
+    moveDownCommit: [<ctrl+k>, <alt-down>]
+    moveUpCommit: <alt-up>
+  submodules:
+    init: h

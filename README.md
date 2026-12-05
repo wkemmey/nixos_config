@@ -98,7 +98,7 @@ Fish abbreviations (they expand when you press space or enter):
 
 Be careful with `nxg`: it removes every older generation, so you cannot roll back afterwards. Run it only after you have rebooted into the current generation and confirmed it works.
 
-Press `Mod+Shift+/` for the keybinding cheat sheet. `Mod` is the Super key, and Caps Lock is also mapped to Super. Keybindings are in `dotfiles/.config/niri/config.kdl`. A few to start with: `Mod+Space` launcher, `Mod+T` terminal, `Mod+H/J/K/L` move focus, `Mod+O` overview, `Mod+Z` lock, `Mod+V` voice dictation (press to start, press again to type the text).
+Press `Mod+Shift+/` for the keybinding cheat sheet. `Mod` is the Super key, and Caps Lock is also mapped to Super. Keybindings are in `dotfiles/.config/niri/config.kdl`. A few to start with: `Mod+Space` launcher, `Mod+T` terminal, `Mod+I/J/K/L` move focus (up/left/down/right), `Mod+O` overview, `Mod+Z` lock, `Mod+V` voice dictation (press to start, press again to type the text).
 
 Other git abbreviations (`gc`, `gp`, `gpl`, `gs`, ...) are in `dotfiles/.config/fish/config.fish`.
 

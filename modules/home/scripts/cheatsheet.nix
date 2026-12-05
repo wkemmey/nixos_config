@@ -27,8 +27,8 @@ Mod+Alt+F — maximize column
 Mod+Shift+F — fullscreen
 Mod+Shift+V — tabbed columns
 [Navigation]
-Mod+H/J/K/L — focus (arrows too)
-Mod+Ctrl+H/J/K/L — move window
+Mod+I/J/K/L — focus: up/left/down/right (arrows too)
+Mod+Ctrl+I/J/K/L — move window
 Mod+Home/End — column first/last
 [Workspaces]
 Mod+1..9 — focus workspace

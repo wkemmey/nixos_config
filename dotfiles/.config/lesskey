@@ -1,0 +1,5 @@
+#command
+i back-line
+k forw-line
+j left-scroll
+l right-scroll

@@ -15,12 +15,12 @@ run = ["close --submit", "close_input --submit"]
 
 [[cmp.keymap]]
 desc = "Move cursor up"
-on = "<A-k>"
+on = "<A-i>"
 run = "arrow -1"
 
 [[cmp.keymap]]
 desc = "Move cursor down"
-on = "<A-j>"
+on = "<A-k>"
 run = "arrow 1"
 
 [[cmp.keymap]]
@@ -85,12 +85,12 @@ run = "close --submit"
 
 [[confirm.keymap]]
 desc = "Move cursor up"
-on = "k"
+on = "i"
 run = "arrow -1"
 
 [[confirm.keymap]]
 desc = "Move cursor down"
-on = "j"
+on = "k"
 run = "arrow 1"
 
 [[confirm.keymap]]
@@ -130,12 +130,12 @@ run = "close"
 
 [[help.keymap]]
 desc = "Move cursor up"
-on = "k"
+on = "i"
 run = "arrow -1"
 
 [[help.keymap]]
 desc = "Move cursor down"
-on = "j"
+on = "k"
 run = "arrow 1"
 
 [[help.keymap]]
@@ -175,12 +175,12 @@ run = "escape"
 
 [[input.keymap]]
 desc = "Enter insert mode"
-on = "i"
+on = "h"
 run = "insert"
 
 [[input.keymap]]
 desc = "Move to the BOL, and enter insert mode"
-on = "I"
+on = "H"
 run = ["move first-char", "insert"]
 
 [[input.keymap]]
@@ -220,7 +220,7 @@ run = ["move bol", "visual", "move eol"]
 
 [[input.keymap]]
 desc = "Move back a character"
-on = "h"
+on = "j"
 run = "move -1"
 
 [[input.keymap]]
@@ -460,12 +460,12 @@ run = "suspend"
 
 [[mgr.keymap]]
 desc = "Move cursor up"
-on = "k"
+on = "i"
 run = "arrow -1"
 
 [[mgr.keymap]]
 desc = "Move cursor down"
-on = "j"
+on = "k"
 run = "arrow 1"
 
 [[mgr.keymap]]
@@ -530,7 +530,7 @@ run = "arrow bot"
 
 [[mgr.keymap]]
 desc = "Go back to the parent directory"
-on = "h"
+on = "j"
 run = "leave"
 
 [[mgr.keymap]]
@@ -550,7 +550,7 @@ run = "enter"
 
 [[mgr.keymap]]
 desc = "Go back to the previous directory"
-on = "H"
+on = "J"
 run = "back"
 
 [[mgr.keymap]]
@@ -585,12 +585,12 @@ run = "visual_mode --unset"
 
 [[mgr.keymap]]
 desc = "Seek up 5 units in the preview"
-on = "K"
+on = "I"
 run = "seek -5"
 
 [[mgr.keymap]]
 desc = "Seek down 5 units in the preview"
-on = "J"
+on = "K"
 run = "seek 5"
 
 [[mgr.keymap]]
@@ -990,12 +990,12 @@ run = "close --submit"
 
 [[pick.keymap]]
 desc = "Move cursor up"
-on = "k"
+on = "i"
 run = "arrow -1"
 
 [[pick.keymap]]
 desc = "Move cursor down"
-on = "j"
+on = "k"
 run = "arrow 1"
 
 [[pick.keymap]]
@@ -1040,17 +1040,17 @@ run = "close"
 
 [[spot.keymap]]
 desc = "Move cursor up"
-on = "k"
+on = "i"
 run = "arrow -1"
 
 [[spot.keymap]]
 desc = "Move cursor down"
-on = "j"
+on = "k"
 run = "arrow 1"
 
 [[spot.keymap]]
 desc = "Swipe to the previous file"
-on = "h"
+on = "j"
 run = "swipe -1"
 
 [[spot.keymap]]
@@ -1115,12 +1115,12 @@ run = "close"
 
 [[tasks.keymap]]
 desc = "Move cursor up"
-on = "k"
+on = "i"
 run = "arrow -1"
 
 [[tasks.keymap]]
 desc = "Move cursor down"
-on = "j"
+on = "k"
 run = "arrow 1"
 
 [[tasks.keymap]]
