@@ -866,25 +866,25 @@
 ,
     "shadow": {
       "dark": {
-        "hex": "#1f1f28",
-        "hex_stripped": "1f1f28",
-        "red": "31",
-        "green": "31",
-        "blue": "40"
+        "hex": "#000000",
+        "hex_stripped": "000000",
+        "red": "0",
+        "green": "0",
+        "blue": "0"
       },
       "default": {
-        "hex": "#1f1f28",
-        "hex_stripped": "1f1f28",
-        "red": "31",
-        "green": "31",
-        "blue": "40"
+        "hex": "#000000",
+        "hex_stripped": "000000",
+        "red": "0",
+        "green": "0",
+        "blue": "0"
       },
       "light": {
-        "hex": "#f2ecbc",
-        "hex_stripped": "f2ecbc",
-        "red": "242",
-        "green": "236",
-        "blue": "188"
+        "hex": "#000000",
+        "hex_stripped": "000000",
+        "red": "0",
+        "green": "0",
+        "blue": "0"
       }
     }
 ,
