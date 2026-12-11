@@ -213,10 +213,10 @@ binds {
 
 
     // workspace navigation
-    // Mod+Page_Up          hotkey-overlay-title="Workspace up" { focus-workspace-up; }
-    // Mod+Page_Down        hotkey-overlay-title="Workspace down" { focus-workspace-down; }
-    // Mod+Ctrl+Page_Up     hotkey-overlay-title="Move to workspace up" { move-column-to-workspace-up; }
-    // Mod+Ctrl+Page_Down   hotkey-overlay-title="Move to workspace down" { move-column-to-workspace-down; }
+    Mod+Page_Up          hotkey-overlay-title="Workspace up"           { focus-workspace-up; }
+    Mod+Page_Down        hotkey-overlay-title="Workspace down"         { focus-workspace-down; }
+    Mod+Ctrl+Page_Up     hotkey-overlay-title="Move to workspace up"   { move-column-to-workspace-up; }
+    Mod+Ctrl+Page_Down   hotkey-overlay-title="Move to workspace down" { move-column-to-workspace-down; }
     Mod+Shift+I          hotkey-overlay-title="Workspace up"           { focus-workspace-up; }
     Mod+Shift+K          hotkey-overlay-title="Workspace down"         { focus-workspace-down; }
     Mod+Ctrl+Shift+I     hotkey-overlay-title="Move to workspace up"   { move-column-to-workspace-up; }
