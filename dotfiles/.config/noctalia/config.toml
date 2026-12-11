@@ -210,7 +210,6 @@ enabled = [ "kenn/keybind-cheatsheet" ]
 
 [plugin_settings."kenn/keybind-cheatsheet"]
 compositor = "niri"
-show_undescribed = false
 
 [shell]
 corner_radius_scale = 0.5
