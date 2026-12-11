@@ -205,6 +205,13 @@ widget_order = [
 [notification]
 background_opacity = 1.0
 
+[plugins]
+enabled = [ "kenn/keybind-cheatsheet" ]
+
+[plugin_settings."kenn/keybind-cheatsheet"]
+compositor = "niri"
+show_undescribed = false
+
 [shell]
 corner_radius_scale = 0.5
 font_family = "JetBrainsMono Nerd Font"

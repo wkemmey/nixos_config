@@ -42,7 +42,7 @@ in
 
   environment.systemPackages = with pkgs; [
     # terminal emulators and launchers
-    fuzzel # dmenu picker (emoji picker + cheat sheet)
+    fuzzel # dmenu picker (emoji picker)
 
     # disk usage utilities
     duf # modern disk usage viewer (for user)

@@ -158,7 +158,7 @@ The Obsidian output path in `matugen/config.toml` is hardcoded to `~/obsidian/wh
 
 ## Custom scripts
 
-`modules/home/scripts/*.nix` are functions `{ pkgs }: pkgs.writeShellScriptBin "<name>" ''...''`, imported in `modules/home/scripts/default.nix` and added to `home.packages`. Current scripts: `emopicker` (fuzzel emoji picker, bound to `Mod+Ctrl+E`), `dictate` (whisper-cpp push-to-talk, `Mod+V`), `open-apps` (opens a set of apps on the first empty workspace, `Mod+A`), `cheatsheet` (fuzzel list of keybinds, `Mod+Shift+/`). The cheatsheet text is hand-written; update it when changing keybinds in `dotfiles/.config/niri/config.kdl`. Use Nix store paths (`${pkgs.foo}/bin/foo`) inside scripts.
+`modules/home/scripts/*.nix` are functions `{ pkgs }: pkgs.writeShellScriptBin "<name>" ''...''`, imported in `modules/home/scripts/default.nix` and added to `home.packages`. Current scripts: `emopicker` (fuzzel emoji picker, bound to `Mod+Ctrl+E`), `dictate` (whisper-cpp push-to-talk, `Mod+V`), `open-apps` (opens a set of apps on the first empty workspace, `Mod+A`). The keybinding cheat sheet is the noctalia `kenn/keybind-cheatsheet` plugin (bound to `Mod+Shift+/`), which auto-parses `dotfiles/.config/niri/config.kdl`. Use Nix store paths (`${pkgs.foo}/bin/foo`) inside scripts.
 
 ## Conventions
 
@@ -194,7 +194,7 @@ User-run commands (fish abbreviations in `dotfiles/.config/fish/config.fish`): `
 
 - **Add a system package:** `modules/core/packages.nix` (all hosts) or `hosts/<host>/host-packages.nix` (one host), with a comment.
 - **Add a user package:** `home.packages` in a `modules/home/` module.
-- **Add a keybind:** `binds { }` in `dotfiles/.config/niri/config.kdl` (there are no per-host niri overrides), then update `cheatsheet.nix`.
+- **Add a keybind:** `binds { }` in `dotfiles/.config/niri/config.kdl` (there are no per-host niri overrides). The noctalia keybind-cheatsheet plugin auto-reads the config, so no manual cheatsheet update is needed.
 - **Change monitors:** `output` blocks at the top of `dotfiles/.config/niri/config.kdl` (find names with `niri msg outputs`).
 - **Add a web app:** add an icon to `modules/home/webapp-icons/` and an entry in `modules/home/webapp.nix`.
 - **Add a feature flag:** add the variable to `variables.nix`, then gate the module with `lib.mkIf`.

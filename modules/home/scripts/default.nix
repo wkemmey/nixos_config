@@ -7,6 +7,5 @@
     (import ./emopicker.nix { inherit pkgs; })
     (import ./dictate.nix { inherit pkgs; })
     (import ./open-apps.nix { inherit pkgs; })
-    (import ./cheatsheet.nix { inherit pkgs; })
   ];
 }
