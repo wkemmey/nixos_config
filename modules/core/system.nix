@@ -1,4 +1,4 @@
-{ host, pkgs, ... }:
+{ host, ... }:
 let
   inherit (import ../../hosts/${host}/variables.nix) consoleKeyMap timeZone stateVersion;
 in
@@ -20,17 +20,6 @@ in
         "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
       ];
     };
-  };
-
-  # expose libraries to unpatched binaries that expect a standard /usr/lib
-  # layout; the vs code copilot extension needs openssl (libssl.so.3 and
-  # libcrypto.so.3) for its native tls certificate parsing, which nix does not
-  # put on the library search path by default
-  programs.nix-ld = {
-    enable = true;
-    libraries = with pkgs; [
-      openssl
-    ];
   };
 
   time.timeZone = "${timeZone}";
