@@ -12,8 +12,8 @@ in
         "flakes"
       ];
       substituters = [
-        "https://cache.nixos.org"    # default nixos binary cache
-        "https://devenv.cachix.org"  # pre-built devenv packages (avoids building from source)
+        "https://cache.nixos.org" # default nixos binary cache
+        "https://devenv.cachix.org" # pre-built devenv packages (avoids building from source)
       ];
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
@@ -21,6 +21,18 @@ in
       ];
     };
   };
+
+  # expose libraries to unpatched binaries that expect a standard /usr/lib
+  # layout; the vs code copilot extension needs openssl (libssl.so.3 and
+  # libcrypto.so.3) for its native tls certificate parsing, which nix does not
+  # put on the library search path by default
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [
+      openssl
+    ];
+  };
+
   time.timeZone = "${timeZone}";
   i18n.defaultLocale = "en_US.UTF-8";
   i18n.extraLocaleSettings = {

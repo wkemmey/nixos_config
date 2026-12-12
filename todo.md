@@ -654,7 +654,5 @@ different proton than the default
 
 kdenlive
 
-noctalia cheatsheet plugin
-
 herdr
 
