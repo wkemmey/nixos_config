@@ -79,6 +79,7 @@ in
 
     # media applications
     picard # music metadata editor and cover art downloader (for user)
+    kdePackages.kdenlive # video editor (for user)
 
     # productivity and utilities
     dropbox-cli # cloud storage and file sync (for user)
@@ -114,6 +115,7 @@ in
     popsicle # usb flasher utility (for user)
     helix # modal text editor (for user)
     unstable.opencode # terminal ai coding agent (unstable)
+    herdr # terminal multiplexer for running coding agents (for user)
 
     # development environment tools
     unstable.devenv # declarative development environments (for user)

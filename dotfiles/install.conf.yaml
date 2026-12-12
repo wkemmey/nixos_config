@@ -40,6 +40,7 @@
     ~/.config/tealdeer/config.toml: .config/tealdeer/config.toml
     ~/.config/helix/config.toml: .config/helix/config.toml
     ~/.config/helix/languages.toml: .config/helix/languages.toml
+    ~/.config/herdr/config.toml: .config/herdr/config.toml
     ~/.config/opencode/opencode.jsonc: .config/opencode/opencode.jsonc
     ~/.config/opencode/cli.json: .config/opencode/cli.json
     ~/.config/fuzzel/fuzzel.ini: .config/fuzzel/fuzzel.ini

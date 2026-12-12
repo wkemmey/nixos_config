@@ -1,0 +1,10 @@
+# herdr configuration
+# https://herdr.dev/tui/docs/configuration/
+
+# skip the first-run setup wizard
+onboarding = false
+
+# follow the host terminal's ansi palette (foot is themed by matugen), so herdr
+# rethemes automatically with the rest of the system
+[theme]
+name = "terminal"
