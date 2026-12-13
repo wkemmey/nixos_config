@@ -38,7 +38,6 @@ software that i currently use in windows:
 calibre
 calculator
 anki
-davinci or similar
 
 don't forget to save my wallpaper dump from pictures
 
@@ -102,10 +101,6 @@ Enable Hardware Acceleration in NixOS
     }
 
 
-
-
-
-In the 26.11 ntfs.nix, boot.supportedFilesystems = [ "ntfs" ] installs the new ntfsprogs-plus tools instead of ntfs3g when the kernel is 7.1 or newer. It installs ntfs3g only for older kernels or when ntfs-3g is enabled explicitly. Your mounts use fsType = "ntfs-3g" on the zen kernel. Whether this bites depends on the kernel version, which I haven't checked. If you upgrade to a 7.1+ kernel and the mounts fail, set boot.supportedFilesystems = [ "ntfs-3g" ];. I haven't checked how 26.05 handles that name, so test it in a nixos-rebuild build first.
 
 
 
@@ -646,12 +641,4 @@ To summarize the lay of the land for whenever you revisit it:
 - Can move to system level cleanly: OBS (plugins + optional enableVirtualCamera in one place, no home-manager involved).
 - Dotfiles: everything app-config stays as-is.
 No changes made. When you're ready, the move is just: delete modules/home/obs-studio.nix, add a programs.obs-studio = { enable = true; plugins = [ ... ]; }; block in a NixOS module, and drop obs-studio from the modules/home/default.nix imports. Just say the word and I'll do it.
-
-
-investigate why ntfs configuration was added to hardware.nix, which isn't supposed to be edited.  where should it go?  upgrade to ntfs3
-
-
-kdenlive
-
-herdr
 
