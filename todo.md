@@ -648,9 +648,8 @@ To summarize the lay of the land for whenever you revisit it:
 No changes made. When you're ready, the move is just: delete modules/home/obs-studio.nix, add a programs.obs-studio = { enable = true; plugins = [ ... ]; }; block in a NixOS module, and drop obs-studio from the modules/home/default.nix imports. Just say the word and I'll do it.
 
 
+investigate why ntfs configuration was added to hardware.nix, which isn't supposed to be edited.  where should it go?  upgrade to ntfs3
 
-
-different proton than the default
 
 kdenlive
 

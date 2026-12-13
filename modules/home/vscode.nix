@@ -9,6 +9,7 @@
     package = pkgs.symlinkJoin {
       name = "vscode-with-openssl";
       paths = [ pkgs.vscode ];
+      meta = pkgs.vscode.meta // { mainProgram = "code"; };
       buildInputs = [ pkgs.makeWrapper ];
       postBuild = ''
         rm -f "$out/bin/code"
